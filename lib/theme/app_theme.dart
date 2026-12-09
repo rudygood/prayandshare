@@ -17,6 +17,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     useMaterial3: true,
     colorScheme: scheme,
     appBarTheme: const AppBarTheme(
+      toolbarHeight: 50,
       backgroundColor: AppColors.brand,
       foregroundColor: Colors.white,
       elevation: 0,

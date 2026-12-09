@@ -139,7 +139,7 @@ class CirclesScreen extends StatelessWidget {
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
             itemCount: circles.length,
             itemBuilder: (context, index) {
               final data = circles[index].data();

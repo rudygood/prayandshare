@@ -340,6 +340,15 @@ class _DailyScreenState extends State<DailyScreen> {
                         names: widget.names,
                         origStamp: topic.origAuthorName,
                       );
+                void toggleCompleted() {
+                  CompletionRepository(FirebaseFirestore.instance).setCompleted(
+                    uid: widget.uid,
+                    instance: instance,
+                    dayKey: dayKey,
+                    completed: !isCompleted,
+                  );
+                }
+
                 return Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -370,17 +379,10 @@ class _DailyScreenState extends State<DailyScreen> {
                             IconButton(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                               constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                              onPressed: () {
-                                CompletionRepository(FirebaseFirestore.instance).setCompleted(
-                                  uid: widget.uid,
-                                  instance: instance,
-                                  dayKey: dayKey,
-                                  completed: !isCompleted,
-                                );
-                              },
+                              onPressed: toggleCompleted,
                               icon: Icon(
                                 isCompleted ? Icons.check_circle : Icons.circle_outlined,
-                                color: isCompleted ? theme.colorScheme.primary : Colors.grey.shade600,
+                                color: isCompleted ? AppColors.brand : Colors.grey.shade600,
                                 size: 28,
                               ),
                             ),
@@ -426,7 +428,7 @@ class _DailyScreenState extends State<DailyScreen> {
                                       'Circle: $circleName',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: theme.colorScheme.primary,
+                                        color: AppColors.brand,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -448,15 +450,35 @@ class _DailyScreenState extends State<DailyScreen> {
                       Positioned(
                         left: 0,
                         top: 0,
-                        bottom: 8,
+                        bottom: 6,
                         width: 32,
                         child: BraceHighlight(
                           color: isCompleted
                               ? Colors.grey.shade500
                               : (isRecent(modified, windowHours: widget.recencyThresholdHours)
                                     ? AppColors.recent
-                                    : theme.colorScheme.primary),
+                                    : AppColors.brand),
                           wrapWidth: 8,
+                        ),
+                      ),
+                      // The padding around the check circle is part of
+                      // the tap target: 6px of list padding on the
+                      // left, the card's 6px top/bottom padding, and
+                      // 6px to the right of the circle, without
+                      // moving anything visually.
+                      Positioned(
+                        left: -6,
+                        top: 0,
+                        bottom: 6,
+                        width: 52,
+                        child: Semantics(
+                          button: true,
+                          label: isCompleted ? 'Mark not prayed' : 'Mark prayed',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: toggleCompleted,
+                            child: const SizedBox.expand(),
+                          ),
                         ),
                       ),
                     ],

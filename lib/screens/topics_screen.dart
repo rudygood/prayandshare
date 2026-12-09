@@ -111,7 +111,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
         backgroundColor: theme.colorScheme.tertiary,
         actions: [
           IconButton(
-            icon: Icon(_isSearchMode ? Icons.close : Icons.search, color: Colors.white),
+            icon: Icon(_isSearchMode ? Icons.search_off : Icons.search, color: Colors.white),
             tooltip: _isSearchMode ? 'Close Search' : 'Search',
             onPressed: () {
               setState(() {
@@ -199,16 +199,19 @@ class _ItemsScreenState extends State<ItemsScreen> {
                       ),
                       if (_isSearchMode)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                           color: theme.brightness == Brightness.dark
                               ? theme.colorScheme.primary.withValues(alpha: 0.15)
                               : theme.colorScheme.primary.withValues(alpha: 0.05),
                           child: TextField(
                             controller: _searchController,
                             autofocus: true,
+                            maxLines: 1,
+                            style: const TextStyle(fontSize: 14),
                             textCapitalization: TextCapitalization.sentences,
                             decoration: InputDecoration(
                               hintText: 'Search by title or author...',
+                              hintStyle: const TextStyle(fontSize: 14),
                               prefixIcon: const Icon(Icons.search, size: 20),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
@@ -221,7 +224,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                                   : null,
                               filled: true,
                               fillColor: theme.brightness == Brightness.dark ? Colors.grey.shade900 : Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(30),
                                 borderSide: BorderSide.none,
@@ -312,7 +315,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       return const Center(child: Text('No items found.', style: TextStyle(color: Colors.grey)));
     }
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       itemCount: filtered.length,
       itemBuilder: (context, index) {
         final topic = filtered[index];
@@ -343,7 +346,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       return const Center(child: Text('No circle items yet.', style: TextStyle(color: Colors.grey)));
     }
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       children: [
         _groupHeader('Shared', theme),
         if (filteredNew.isEmpty)
@@ -457,12 +460,15 @@ class _ItemsScreenState extends State<ItemsScreen> {
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (circleName != null)
-                      Text(
-                        'Circle: $circleName',
-                        style: TextStyle(fontSize: 11, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
-                        overflow: TextOverflow.ellipsis,
+                    Text(
+                      circleName == null ? 'Private' : 'Circle: $circleName',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: circleName == null ? Colors.grey.shade900 : AppColors.brand,
+                        fontWeight: FontWeight.w600,
                       ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
@@ -477,13 +483,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
                   if (!isArchived) ...[
                     IconButton(
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
                       onPressed: () => _openDetail(topic, schedule),
                       icon: Icon(Icons.speaker_notes_outlined, size: 24, color: Colors.grey.shade700),
                     ),
                     IconButton(
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
                       onPressed: () => _archiveConfirmation(schedule, topic),
                       icon: Icon(Icons.archive_outlined, size: 24, color: Colors.grey.shade700),
                     ),
@@ -512,14 +518,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
           Positioned(
             left: 0,
             top: 0,
-            bottom: 8,
+            bottom: 6,
             width: 32,
             child: BraceHighlight(
               color: isArchived
                   ? Colors.grey.shade500
                   : (isRecent(modified, windowHours: widget.recencyThresholdHours)
                         ? AppColors.recent
-                        : theme.colorScheme.primary),
+                        : AppColors.brand),
               wrapWidth: 8,
             ),
           ),
