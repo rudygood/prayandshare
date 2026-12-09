@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../data/repositories.dart';
-import '../theme/app_text.dart';
+import '../widgets/app_header_title.dart';
 
 class CirclesScreen extends StatelessWidget {
   const CirclesScreen({super.key, required this.uid});
@@ -97,7 +97,7 @@ class CirclesScreen extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           child: Image.asset('assets/icon/prayandshare_icon.png'),
         ),
-        title: const Text('PrayAndShare: Prayer Circles', style: AppText.appBarTitle),
+        title: const AppHeaderTitle(tabLabel: 'Prayer Circles'),
         backgroundColor: theme.colorScheme.tertiary,
         actions: [
           IconButton(
@@ -139,7 +139,7 @@ class CirclesScreen extends StatelessWidget {
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
             itemCount: circles.length,
             itemBuilder: (context, index) {
               final data = circles[index].data();
@@ -147,11 +147,11 @@ class CirclesScreen extends StatelessWidget {
               return Card(
                 margin: const EdgeInsets.only(bottom: 6),
                 child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                  minVerticalPadding: 2,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  minVerticalPadding: 6,
                   title: Text(
                     data['name'] as String? ?? '',
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${memberIds.length} Members',

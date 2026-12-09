@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../data/firestore_paths.dart';
 import '../data/repositories.dart';
 import '../models/day_part.dart';
 import '../models/prayer_models.dart';
@@ -20,6 +23,7 @@ class TopicDetailScreen extends StatefulWidget {
     this.circles = const [],
     this.dayPartTimes = defaultDayPartTimes,
     this.commentFontSize = 16,
+    this.titleFontSize = 17,
   });
 
   final String uid;
@@ -33,6 +37,10 @@ class TopicDetailScreen extends StatefulWidget {
   final List<PrayerCircle> circles;
   final Map<DayPart, TimeOfDay> dayPartTimes;
   final double commentFontSize;
+
+  /// Item-title size on the notes screen, matched to the card the
+  /// notes were opened from (Daily 16, Prayer Items 17).
+  final double titleFontSize;
 
   @override
   State<TopicDetailScreen> createState() => _TopicDetailScreenState();
@@ -346,92 +354,194 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
   Future<void> _showNoteDialog([TopicNote? noteToEdit]) async {
     final item = widget.topic!;
     final textController = TextEditingController(text: noteToEdit?.text ?? '');
+    // One stable ID for this dialog: if a save times out after the
+    // write actually landed, tapping Save again rewrites the same
+    // note instead of creating a duplicate.
+    final noteId = noteToEdit?.id ??
+        FirebaseFirestore.instance.collection(FirestorePaths.notes(item.id)).doc().id;
     var isPrivate = noteToEdit?.isPrivate ?? true;
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      noteToEdit == null ? 'Add Note/Update' : 'Edit Note/Update',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
+    var isSaving = false;
+    String? saveError;
+    try {
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) {
+          return StatefulBuilder(
+            builder: (context, setSheetState) {
+              final mediaQuery = MediaQuery.of(context);
+              final keyboardInset = mediaQuery.viewInsets.bottom;
+              final textMaxHeight = (mediaQuery.size.height -
+                      keyboardInset -
+                      mediaQuery.padding.top -
+                      300)
+                  .clamp(84.0, 180.0);
+
+              Future<void> save() async {
+                if (isSaving) return;
+                if (textController.text.trim().isEmpty) {
+                  setSheetState(() => saveError = 'Enter a note before saving.');
+                  return;
+                }
+                setSheetState(() {
+                  isSaving = true;
+                  saveError = null;
+                });
+                try {
+                  await NoteRepository(FirebaseFirestore.instance)
+                      .saveNote(
+                        topicId: item.id,
+                        uid: widget.uid,
+                        authorName: widget.authorName,
+                        text: textController.text,
+                        isPrivate: isPrivate,
+                        noteId: noteId,
+                        isNewNote: noteToEdit == null,
+                      )
+                      .timeout(const Duration(seconds: 15));
+                  if (context.mounted) Navigator.pop(context);
+                } on TimeoutException {
+                  if (context.mounted) {
+                    setSheetState(() {
+                      isSaving = false;
+                      saveError =
+                          'Save did not finish. Check your connection and tap Save again.';
+                    });
+                  }
+                } on FirebaseException catch (e) {
+                  if (context.mounted) {
+                    setSheetState(() {
+                      isSaving = false;
+                      saveError = 'Could not save: ${e.code}';
+                    });
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    setSheetState(() {
+                      isSaving = false;
+                      saveError = 'Could not save. Please try again.';
+                    });
+                  }
+                }
+              }
+
+              return Padding(
+                padding: EdgeInsets.only(bottom: keyboardInset),
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxHeight: mediaQuery.size.height -
+                        keyboardInset -
+                        mediaQuery.padding.top -
+                        12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _visibilityOption(
-                          label: 'Private',
-                          isActive: isPrivate,
-                          onTap: () => setSheetState(() => isPrivate = true),
+                        Text(
+                          noteToEdit == null ? 'Add Note/Update' : 'Edit Note/Update',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                         ),
-                        const SizedBox(width: 8),
-                        _visibilityOption(
-                          label: 'Shared',
-                          isActive: !isPrivate,
-                          isDisabled: item.circleId == null,
-                          onTap: item.circleId == null
-                              ? null
-                              : () => setSheetState(() => isPrivate = false),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            _visibilityOption(
+                              label: 'Private',
+                              isActive: isPrivate,
+                              onTap: isSaving
+                                  ? null
+                                  : () => setSheetState(() => isPrivate = true),
+                            ),
+                            const SizedBox(width: 8),
+                            _visibilityOption(
+                              label: 'Shared',
+                              isActive: !isPrivate,
+                              isDisabled: item.circleId == null,
+                              onTap: isSaving || item.circleId == null
+                                  ? null
+                                  : () => setSheetState(() => isPrivate = false),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: textMaxHeight),
+                          child: TextField(
+                            controller: textController,
+                            autofocus: true,
+                            enabled: !isSaving,
+                            minLines: 3,
+                            maxLines: 5,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(
+                              hintText: 'Write a note or update...',
+                              border: OutlineInputBorder(),
+                            ),
+                            onChanged: (_) {
+                              if (saveError != null) {
+                                setSheetState(() => saveError = null);
+                              }
+                            },
+                          ),
+                        ),
+                        if (saveError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              saveError!,
+                              style: const TextStyle(
+                                color: Colors.red,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: isSaving ? null : () => Navigator.pop(context),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: isSaving ? null : save,
+                              child: isSaving
+                                  ? const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text('Saving...'),
+                                      ],
+                                    )
+                                  : const Text('Save'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    TextField(
-                      controller: textController,
-                      maxLines: 5,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Write a note or update...',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel'),
-                        ),
-                        FilledButton(
-                          onPressed: () async {
-                            if (textController.text.trim().isEmpty) return;
-                            await NoteRepository(FirebaseFirestore.instance).saveNote(
-                              topicId: item.id,
-                              uid: widget.uid,
-                              authorName: widget.authorName,
-                              text: textController.text,
-                              isPrivate: isPrivate,
-                              noteId: noteToEdit?.id,
-                            );
-                            if (context.mounted) Navigator.pop(context);
-                          },
-                          child: const Text('Save'),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      textController.dispose();
+    }
   }
 
   Widget _visibilityOption({
@@ -554,7 +664,10 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(item.title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                    child: Text(
+                      item.title,
+                      style: TextStyle(fontSize: widget.titleFontSize, fontWeight: FontWeight.w600),
+                    ),
                   ),
                   if (!item.isActive)
                     Container(
@@ -571,7 +684,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                 ],
               ),
               Text(
-                item.circleId == null ? 'Private' : 'Shared (${circleName ?? 'Unknown'})',
+                item.circleId == null ? 'Private' : 'Circle: ${circleName ?? 'Unknown'}',
                 style: TextStyle(
                   fontSize: 14,
                   color: item.circleId == null ? Colors.black87 : theme.colorScheme.primary,
@@ -600,7 +713,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                     );
                   }
                   return ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                     children: [for (final note in notes) _noteCard(note)],
                   );
                 },
@@ -623,8 +736,8 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-        minVerticalPadding: 2,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        minVerticalPadding: 6,
         title: Text(note.text, style: TextStyle(fontSize: widget.commentFontSize)),
         subtitle: Text(
           '${note.isPrivate ? 'Private' : 'Shared'} • $author • ${note.createdAt == null ? '' : formatAbbreviatedAge(note.createdAt!)}',

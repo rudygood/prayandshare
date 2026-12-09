@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_text.dart';
+import '../widgets/app_header_title.dart';
 import '../version.dart';
 import 'about_screen.dart';
 import 'profile_screen.dart';
@@ -33,7 +33,7 @@ class MoreMenuScreen extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           child: Image.asset('assets/icon/prayandshare_icon.png'),
         ),
-        title: const Text('PrayAndShare: Menu Items', style: AppText.appBarTitle),
+        title: const AppHeaderTitle(tabLabel: 'Menu Items'),
         backgroundColor: theme.colorScheme.tertiary,
       ),
       body: ListView(

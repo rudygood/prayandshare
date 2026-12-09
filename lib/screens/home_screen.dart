@@ -122,6 +122,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 return Scaffold(
               body: screens[_currentIndex],
               bottomNavigationBar: NavigationBar(
+                height: 56,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
                 selectedIndex: _currentIndex,
                 onDestinationSelected: (index) => setState(() => _currentIndex = index),
                 destinations: [

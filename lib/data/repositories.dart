@@ -363,17 +363,19 @@ class NoteRepository {
     required String text,
     required bool isPrivate,
     String? noteId,
+    bool? isNewNote,
   }) {
+    final creating = isNewNote ?? noteId == null;
     final ref = noteId == null
         ? _db.collection(FirestorePaths.notes(topicId)).doc()
         : _db.collection(FirestorePaths.notes(topicId)).doc(noteId);
     return ref.set({
       'authorId': uid,
-      if (noteId == null) 'origAuthorName': authorName,
+      if (creating) 'origAuthorName': authorName,
       'text': text.trim(),
       'isPrivate': isPrivate,
       'modifiedAt': FieldValue.serverTimestamp(),
-      if (noteId == null) 'createdAt': FieldValue.serverTimestamp(),
+      if (creating) 'createdAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
 

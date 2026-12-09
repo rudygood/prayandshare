@@ -8,6 +8,7 @@ import '../services/daily_plan_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../utils/time_utils.dart';
+import '../widgets/app_header_title.dart';
 import '../widgets/brace_highlight.dart';
 import 'topic_detail_screen.dart';
 
@@ -83,22 +84,10 @@ class _DailyScreenState extends State<DailyScreen> {
           padding: const EdgeInsets.all(8),
           child: Image.asset('assets/icon/prayandshare_icon.png'),
         ),
-        title: const Text('PrayAndShare: Daily Prayers', style: AppText.appBarTitle),
+        title: const AppHeaderTitle(tabLabel: 'Daily Prayers'),
         backgroundColor: theme.colorScheme.tertiary,
         elevation: 0,
         actions: [
-          StreamBuilder(
-            stream: Stream.periodic(const Duration(seconds: 1)),
-            builder: (context, snapshot) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Text(
-                  formatClock(DateTime.now()),
-                  style: const TextStyle(fontWeight: FontWeight.w400, color: Colors.white, fontSize: 14),
-                ),
-              );
-            },
-          ),
           IconButton(
             onPressed: _openNewItem,
             icon: const Icon(Icons.add_circle, color: Colors.white, size: 28),
@@ -161,12 +150,19 @@ class _DailyScreenState extends State<DailyScreen> {
                                 const SizedBox(width: 44),
                                 Expanded(
                                   child: Center(
-                                    child: Text(
-                                      formatFullDate(_selectedDate),
-                                      style: TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
-                                        color: theme.brightness == Brightness.dark ? Colors.white : Colors.black,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        formatFullDate(_selectedDate),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: TextStyle(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.bold,
+                                          color: theme.brightness == Brightness.dark
+                                              ? Colors.white
+                                              : Colors.black,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -319,11 +315,11 @@ class _DailyScreenState extends State<DailyScreen> {
   ) {
     final dayKey = dateKey(_selectedDate);
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       children: [
         for (final entry in groups.entries) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 0, 4),
+            padding: const EdgeInsets.fromLTRB(6, 10, 0, 4),
             child: Text(entry.key.toUpperCase(), style: AppText.groupHeader),
           ),
           for (final instance in entry.value)
@@ -349,7 +345,7 @@ class _DailyScreenState extends State<DailyScreen> {
                     children: [
                       Container(
                         margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+                        padding: const EdgeInsets.fromLTRB(0, 6, 10, 6),
                         decoration: BoxDecoration(
                           color: theme.brightness == Brightness.dark ? Colors.grey.shade900 : Colors.white,
                           borderRadius: BorderRadius.circular(12),
@@ -372,8 +368,8 @@ class _DailyScreenState extends State<DailyScreen> {
                         child: Row(
                           children: [
                             IconButton(
-                              padding: const EdgeInsets.all(4),
-                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                               onPressed: () {
                                 CompletionRepository(FirebaseFirestore.instance).setCompleted(
                                   uid: widget.uid,
@@ -388,7 +384,6 @@ class _DailyScreenState extends State<DailyScreen> {
                                 size: 28,
                               ),
                             ),
-                            const SizedBox(width: 12),
                             Expanded(
                               child: InkWell(
                                 onTap: topic == null
@@ -406,6 +401,7 @@ class _DailyScreenState extends State<DailyScreen> {
                                               circles: widget.circles,
                                               dayPartTimes: widget.dayPartTimes,
                                               commentFontSize: widget.commentFontSize,
+                                              titleFontSize: 16,
                                             ),
                                           ),
                                         );
@@ -427,7 +423,7 @@ class _DailyScreenState extends State<DailyScreen> {
                                   ),
                                   if (circleName != null)
                                     Text(
-                                      circleName,
+                                      'Circle: $circleName',
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: theme.colorScheme.primary,

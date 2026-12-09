@@ -7,6 +7,7 @@ import '../models/prayer_models.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../utils/time_utils.dart';
+import '../widgets/app_header_title.dart';
 import '../widgets/brace_highlight.dart';
 import 'topic_detail_screen.dart';
 
@@ -104,9 +105,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
           padding: const EdgeInsets.all(8),
           child: Image.asset('assets/icon/prayandshare_icon.png'),
         ),
-        title: _isSearchMode
-            ? const Text('Search Prayer Items', style: AppText.appBarTitle)
-            : const Text('PrayAndShare: Prayer Items', style: AppText.appBarTitle),
+        title: AppHeaderTitle(
+          tabLabel: _isSearchMode ? 'Search Prayer Items' : 'Prayer Items',
+        ),
         backgroundColor: theme.colorScheme.tertiary,
         actions: [
           IconButton(
@@ -184,14 +185,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
                   return Column(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                         color: theme.scaffoldBackgroundColor,
                         child: Row(
                           children: [
                             Expanded(child: _tabButton('My Items', 0, theme)),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Expanded(child: _tabButton('Circle Items', 1, theme)),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Expanded(child: _tabButton('Archived', 2, theme)),
                           ],
                         ),
@@ -265,21 +266,30 @@ class _ItemsScreenState extends State<ItemsScreen> {
     return InkWell(
       onTap: () => setState(() => _selectedTabIndex = index),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: borderColor),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (isActive) ...[
-              Icon(Icons.check_circle, size: 14, color: isDark ? Colors.white : theme.colorScheme.primary),
-              const SizedBox(width: 6),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (isActive) ...[
+                Icon(Icons.check_circle, size: 14, color: isDark ? Colors.white : theme.colorScheme.primary),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textColor),
+              ),
             ],
-            Text(label, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textColor)),
-          ],
+          ),
         ),
       ),
     );
@@ -302,7 +312,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       return const Center(child: Text('No items found.', style: TextStyle(color: Colors.grey)));
     }
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       itemCount: filtered.length,
       itemBuilder: (context, index) {
         final topic = filtered[index];
@@ -333,12 +343,12 @@ class _ItemsScreenState extends State<ItemsScreen> {
       return const Center(child: Text('No circle items yet.', style: TextStyle(color: Colors.grey)));
     }
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       children: [
         _groupHeader('Shared', theme),
         if (filteredNew.isEmpty)
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Text('Nothing new from your circles.', style: TextStyle(color: Colors.grey)),
           )
         else
@@ -346,7 +356,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
         _groupHeader('Adopted', theme),
         if (filteredAdopted.isEmpty)
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Text('Nothing adopted yet.', style: TextStyle(color: Colors.grey)),
           )
         else
@@ -358,7 +368,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
 
   Widget _groupHeader(String label, ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+      padding: const EdgeInsets.fromLTRB(6, 8, 6, 2),
       child: Text(label.toUpperCase(), style: AppText.groupHeader),
     );
   }
@@ -449,7 +459,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     ),
                     if (circleName != null)
                       Text(
-                        circleName,
+                        'Circle: $circleName',
                         style: TextStyle(fontSize: 11, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -460,22 +470,22 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${topic.circleId != null ? '(Shared)' : '(Private)'} • $author • ${formatAbbreviatedAge(modified)}',
+                      '$author • ${formatAbbreviatedAge(modified)}',
                       style: TextStyle(fontSize: 11, color: Colors.grey.shade900, fontWeight: FontWeight.bold),
                     ),
                   ),
                   if (!isArchived) ...[
                     IconButton(
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                       onPressed: () => _openDetail(topic, schedule),
-                      icon: Icon(Icons.speaker_notes_outlined, size: 16, color: Colors.grey.shade700),
+                      icon: Icon(Icons.speaker_notes_outlined, size: 24, color: Colors.grey.shade700),
                     ),
                     IconButton(
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                       onPressed: () => _archiveConfirmation(schedule, topic),
-                      icon: Icon(Icons.archive_outlined, size: 16, color: Colors.grey.shade700),
+                      icon: Icon(Icons.archive_outlined, size: 24, color: Colors.grey.shade700),
                     ),
                   ],
                   if (isArchived) ...[
