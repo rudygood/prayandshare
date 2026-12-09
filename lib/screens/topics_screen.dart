@@ -1,0 +1,642 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../data/repositories.dart';
+import '../models/day_part.dart';
+import '../models/prayer_models.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
+import '../utils/time_utils.dart';
+import '../widgets/brace_highlight.dart';
+import 'topic_detail_screen.dart';
+
+class ItemsScreen extends StatefulWidget {
+  const ItemsScreen({
+    super.key,
+    required this.uid,
+    required this.authorName,
+    required this.names,
+    required this.circles,
+    required this.dayPartTimes,
+    required this.recencyThresholdHours,
+    required this.commentFontSize,
+  });
+
+  final String uid;
+  final String authorName;
+
+  /// Live display names by uid, from public profiles.
+  final Map<String, String> names;
+  final List<PrayerCircle> circles;
+  final Map<DayPart, TimeOfDay> dayPartTimes;
+  final int recencyThresholdHours;
+  final double commentFontSize;
+
+  @override
+  State<ItemsScreen> createState() => _ItemsScreenState();
+}
+
+class _ItemsScreenState extends State<ItemsScreen> {
+  bool _isSearchMode = false;
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  int _selectedTabIndex = 0;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _formatDaysDisplay(List<int> scheduledDays) {
+    if (scheduledDays.length == 7) return 'Daily';
+    const dayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final buffer = StringBuffer('Days: ');
+    for (var day = 1; day <= 7; day++) {
+      buffer.write(scheduledDays.contains(day) ? dayInitials[day - 1] : '•');
+    }
+    return buffer.toString();
+  }
+
+  String? _circleName(PrayerTopic topic) {
+    if (topic.circleId == null) return null;
+    return widget.circles.where((c) => c.id == topic.circleId).map((c) => c.name).firstOrNull ?? 'Unknown';
+  }
+
+  String _authorDisplayName(PrayerTopic topic) {
+    return resolveAuthorName(
+      authorId: topic.ownerId,
+      uid: widget.uid,
+      names: widget.names,
+      origStamp: topic.origAuthorName,
+    );
+  }
+
+  void _openDetail(PrayerTopic? topic, PrayerSchedule? schedule, {bool edit = false}) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TopicDetailScreen(
+          uid: widget.uid,
+          authorName: widget.authorName,
+          names: widget.names,
+          topic: topic,
+          schedule: schedule,
+          startInEditMode: edit,
+          circles: widget.circles,
+          dayPartTimes: widget.dayPartTimes,
+          commentFontSize: widget.commentFontSize,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final db = FirebaseFirestore.instance;
+    final circleIds = widget.circles.map((c) => c.id).toList();
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: false,
+        titleSpacing: 0,
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Image.asset('assets/icon/prayandshare_icon.png'),
+        ),
+        title: _isSearchMode
+            ? const Text('Search Prayer Items', style: AppText.appBarTitle)
+            : const Text('PrayAndShare: Prayer Items', style: AppText.appBarTitle),
+        backgroundColor: theme.colorScheme.tertiary,
+        actions: [
+          IconButton(
+            icon: Icon(_isSearchMode ? Icons.close : Icons.search, color: Colors.white),
+            tooltip: _isSearchMode ? 'Close Search' : 'Search',
+            onPressed: () {
+              setState(() {
+                _isSearchMode = !_isSearchMode;
+                if (!_isSearchMode) {
+                  _searchQuery = '';
+                  _searchController.clear();
+                }
+              });
+            },
+          ),
+          IconButton(
+            onPressed: () => _openDetail(null, null),
+            icon: const Icon(Icons.add_circle, color: Colors.white, size: 28),
+            tooltip: 'Add Topic',
+          ),
+        ],
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: TopicRepository(db).watchOwnTopics(widget.uid),
+        builder: (context, ownSnapshot) {
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: TopicRepository(db).watchSharedTopics(circleIds),
+            builder: (context, sharedSnapshot) {
+              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: ScheduleRepository(db).watchSchedules(widget.uid),
+                builder: (context, scheduleSnapshot) {
+                  final ownTopics = (ownSnapshot.data?.docs ?? []).map(topicFromDoc).toList();
+                  final sharedTopics = (sharedSnapshot.data?.docs ?? []).map(topicFromDoc).toList();
+                  final schedules = (scheduleSnapshot.data?.docs ?? []).map(scheduleFromDoc).toList();
+                  final scheduleByTopic = <String, PrayerSchedule>{};
+                  for (final schedule in schedules) {
+                    scheduleByTopic[schedule.topicId] = schedule;
+                  }
+                  final allTopics = <String, PrayerTopic>{};
+                  for (final topic in [...ownTopics, ...sharedTopics]) {
+                    allTopics[topic.id] = topic;
+                  }
+                  final myTopics = <PrayerTopic>[];
+                  final archivedTopics = <PrayerTopic>[];
+                  for (final schedule in schedules) {
+                    final topic = allTopics[schedule.topicId];
+                    if (topic == null || topic.deletedAt != null) continue;
+                    if (schedule.isArchived) {
+                      archivedTopics.add(topic);
+                    } else {
+                      myTopics.add(topic);
+                    }
+                  }
+                  final scheduledIds = schedules.map((s) => s.topicId).toSet();
+                  final scheduledActiveIds = schedules
+                      .where((s) => !s.isArchived)
+                      .map((s) => s.topicId)
+                      .toSet();
+                  final sharedItems =
+                      sharedTopics.where((t) => t.deletedAt == null).toList();
+                  final sharedNew = sharedItems
+                      .where((t) => t.ownerId != widget.uid && !scheduledIds.contains(t.id))
+                      .toList();
+                  final sharedAdopted = sharedItems
+                      .where((t) => scheduledActiveIds.contains(t.id))
+                      .toList();
+                  int byModified(PrayerTopic a, PrayerTopic b) {
+                    return (b.modifiedAt ?? DateTime(0)).compareTo(a.modifiedAt ?? DateTime(0));
+                  }
+
+                  myTopics.sort(byModified);
+                  sharedNew.sort(byModified);
+                  sharedAdopted.sort(byModified);
+                  archivedTopics.sort(byModified);
+                  return Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        color: theme.scaffoldBackgroundColor,
+                        child: Row(
+                          children: [
+                            Expanded(child: _tabButton('My Items', 0, theme)),
+                            const SizedBox(width: 8),
+                            Expanded(child: _tabButton('Circle Items', 1, theme)),
+                            const SizedBox(width: 8),
+                            Expanded(child: _tabButton('Archived', 2, theme)),
+                          ],
+                        ),
+                      ),
+                      if (_isSearchMode)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          color: theme.brightness == Brightness.dark
+                              ? theme.colorScheme.primary.withValues(alpha: 0.15)
+                              : theme.colorScheme.primary.withValues(alpha: 0.05),
+                          child: TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              hintText: 'Search by title or author...',
+                              prefixIcon: const Icon(Icons.search, size: 20),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear, size: 20),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                    )
+                                  : null,
+                              filled: true,
+                              fillColor: theme.brightness == Brightness.dark ? Colors.grey.shade900 : Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(30),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                            onChanged: (value) => setState(() => _searchQuery = value),
+                          ),
+                        ),
+                      Expanded(
+                        child: IndexedStack(
+                          index: _selectedTabIndex,
+                          children: [
+                            _flatList(myTopics, scheduleByTopic, false, theme),
+                            _circleItemsList(sharedNew, sharedAdopted, scheduleByTopic, theme),
+                            _flatList(archivedTopics, scheduleByTopic, true, theme),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _tabButton(String label, int index, ThemeData theme) {
+    final isActive = _selectedTabIndex == index;
+    final isDark = theme.brightness == Brightness.dark;
+    final bgColor = isDark
+        ? (isActive ? theme.colorScheme.primary : Colors.grey.shade900)
+        : (isActive ? theme.colorScheme.primary.withValues(alpha: 0.1) : Colors.grey.shade50);
+    final textColor = isDark
+        ? (isActive ? Colors.white : Colors.white70)
+        : (isActive ? theme.colorScheme.primary : Colors.black87);
+    final borderColor = isDark
+        ? (isActive ? theme.colorScheme.primary : Colors.grey.shade800)
+        : (isActive ? theme.colorScheme.primary : Colors.grey.shade300);
+    return InkWell(
+      onTap: () => setState(() => _selectedTabIndex = index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (isActive) ...[
+              Icon(Icons.check_circle, size: 14, color: isDark ? Colors.white : theme.colorScheme.primary),
+              const SizedBox(width: 6),
+            ],
+            Text(label, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textColor)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _flatList(
+    List<PrayerTopic> topics,
+    Map<String, PrayerSchedule> schedules,
+    bool isArchived,
+    ThemeData theme, {
+    String group = 'my',
+  }) {
+    final filtered = topics.where((topic) {
+      if (_searchQuery.isEmpty) return true;
+      final query = _searchQuery.toLowerCase();
+      return topic.title.toLowerCase().contains(query) ||
+          _authorDisplayName(topic).toLowerCase().contains(query);
+    }).toList();
+    if (filtered.isEmpty) {
+      return const Center(child: Text('No items found.', style: TextStyle(color: Colors.grey)));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      itemCount: filtered.length,
+      itemBuilder: (context, index) {
+        final topic = filtered[index];
+        return _topicCard(topic, schedules[topic.id], isArchived, theme, group: group);
+      },
+    );
+  }
+
+  Widget _circleItemsList(
+    List<PrayerTopic> sharedNew,
+    List<PrayerTopic> sharedAdopted,
+    Map<String, PrayerSchedule> schedules,
+    ThemeData theme,
+  ) {
+    List<PrayerTopic> filter(List<PrayerTopic> topics) {
+      if (_searchQuery.isEmpty) return topics;
+      final query = _searchQuery.toLowerCase();
+      return topics
+          .where((topic) =>
+              topic.title.toLowerCase().contains(query) ||
+              _authorDisplayName(topic).toLowerCase().contains(query))
+          .toList();
+    }
+
+    final filteredNew = filter(sharedNew);
+    final filteredAdopted = filter(sharedAdopted);
+    if (filteredNew.isEmpty && filteredAdopted.isEmpty) {
+      return const Center(child: Text('No circle items yet.', style: TextStyle(color: Colors.grey)));
+    }
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      children: [
+        _groupHeader('Shared', theme),
+        if (filteredNew.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Text('Nothing new from your circles.', style: TextStyle(color: Colors.grey)),
+          )
+        else
+          for (final topic in filteredNew) _topicCard(topic, null, false, theme, group: 'shared'),
+        _groupHeader('Adopted', theme),
+        if (filteredAdopted.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Text('Nothing adopted yet.', style: TextStyle(color: Colors.grey)),
+          )
+        else
+          for (final topic in filteredAdopted)
+            _topicCard(topic, schedules[topic.id], false, theme, group: 'adopted'),
+      ],
+    );
+  }
+
+  Widget _groupHeader(String label, ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+      child: Text(label.toUpperCase(), style: AppText.groupHeader),
+    );
+  }
+
+  Widget _topicCard(PrayerTopic topic, PrayerSchedule? schedule, bool isArchived, ThemeData theme,
+      {String group = 'my'}) {
+    final circleName = _circleName(topic);
+    final modified = topic.modifiedAt ?? DateTime.now();
+    final author = resolveAuthorName(
+      authorId: topic.ownerId,
+      uid: widget.uid,
+      names: widget.names,
+      origStamp: topic.origAuthorName,
+    );
+    return Stack(
+      children: [
+        Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+          decoration: BoxDecoration(
+            color: isArchived
+                ? (theme.brightness == Brightness.dark ? Colors.grey.shade800 : Colors.grey.shade50)
+                : (theme.brightness == Brightness.dark ? Colors.grey.shade900 : Colors.white),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: theme.brightness == Brightness.dark ? Colors.grey.shade800 : Colors.grey.shade200,
+            ),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 4, offset: const Offset(0, 1)),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: isArchived
+                    ? null
+                    : group == 'shared'
+                        ? () => _openDetail(topic, null, edit: true)
+                        : group == 'adopted'
+                            ? () => _openDetail(topic, schedule)
+                            : () => _openDetail(topic, schedule, edit: true),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      topic.title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 17,
+                        color: isArchived
+                            ? Colors.grey.shade700
+                            : (topic.isActive
+                                  ? (theme.brightness == Brightness.dark ? Colors.white : Colors.black87)
+                                  : Colors.grey.shade800),
+                        decoration: isArchived || !topic.isActive ? TextDecoration.lineThrough : null,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (group == 'adopted' && topic.ownerId == widget.uid)
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          'CREATED BY YOU',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF424242),
+                          ),
+                        ),
+                      ),
+                    Text(
+                      schedule == null
+                          ? 'Not scheduled'
+                          : '${_formatDaysDisplay(schedule.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: schedule == null ? Colors.grey.shade400 : Colors.grey.shade700,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (circleName != null)
+                      Text(
+                        circleName,
+                        style: TextStyle(fontSize: 11, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${topic.circleId != null ? '(Shared)' : '(Private)'} • $author • ${formatAbbreviatedAge(modified)}',
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade900, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  if (!isArchived) ...[
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      onPressed: () => _openDetail(topic, schedule),
+                      icon: Icon(Icons.speaker_notes_outlined, size: 16, color: Colors.grey.shade700),
+                    ),
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      onPressed: () => _archiveConfirmation(schedule, topic),
+                      icon: Icon(Icons.archive_outlined, size: 16, color: Colors.grey.shade700),
+                    ),
+                  ],
+                  if (isArchived) ...[
+                    if (topic.ownerId == widget.uid)
+                      IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        onPressed: () => _deleteConfirmation(topic),
+                        icon: const Icon(Icons.delete_forever, size: 18, color: Colors.red),
+                      ),
+                    if (schedule != null)
+                      IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        onPressed: () => _unarchiveSchedule(topic, schedule),
+                        icon: const Icon(Icons.unarchive_outlined, size: 18, color: Colors.green),
+                      ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 8,
+            width: 32,
+            child: BraceHighlight(
+              color: isArchived
+                  ? Colors.grey.shade500
+                  : (isRecent(modified, windowHours: widget.recencyThresholdHours)
+                        ? AppColors.recent
+                        : theme.colorScheme.primary),
+              wrapWidth: 8,
+            ),
+          ),
+        ],
+      );
+  }
+
+  void _archiveConfirmation(PrayerSchedule? schedule, PrayerTopic topic) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          scrollable: true,
+          title: const Text('Archive Item?'),
+          content: Text('Are you sure you want to archive "${topic.title}"?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('CANCEL')),
+            TextButton(
+              onPressed: () async {
+                if (schedule == null) {
+                  await ScheduleRepository(FirebaseFirestore.instance)
+                      .createEmptyArchivedSchedule(uid: widget.uid, topicId: topic.id);
+                } else {
+                  await TopicRepository(FirebaseFirestore.instance)
+                      .archiveSchedule(schedule.id, true);
+                  if (topic.ownerId != widget.uid) {
+                    await ScheduleRepository(FirebaseFirestore.instance)
+                        .removeAdopter(topicId: topic.id, uid: widget.uid);
+                  }
+                }
+                Navigator.pop(context);
+              },
+              child: const Text('ARCHIVE', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _unarchiveSchedule(PrayerTopic topic, PrayerSchedule schedule) async {
+    if (schedule.times.isEmpty && schedule.specificWeekDays.isEmpty) {
+      await ScheduleRepository(FirebaseFirestore.instance).deleteSchedule(schedule.id);
+    } else {
+      await TopicRepository(FirebaseFirestore.instance).archiveSchedule(schedule.id, false);
+      if (topic.ownerId != widget.uid) {
+        await ScheduleRepository(FirebaseFirestore.instance)
+            .addAdopter(topicId: topic.id, uid: widget.uid);
+      }
+    }
+  }
+
+  void _deleteConfirmation(PrayerTopic topic) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          scrollable: true,
+          title: const Text('Delete Permanently?'),
+          content: Text(
+            'Are you sure you want to permanently delete "${topic.title}" and all its history? This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('CANCEL')),
+            TextButton(
+              onPressed: () async {
+                bool blocked = false;
+                bool checkFailed = false;
+                try {
+                  blocked = await TopicRepository(FirebaseFirestore.instance)
+                      .hasActiveAdopters(topic.id);
+                } catch (_) {
+                  checkFailed = true;
+                }
+                if (!context.mounted) return;
+                Navigator.pop(dialogContext);
+                if (checkFailed) {
+                  await showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) {
+                      return AlertDialog(
+                        title: const Text('Could Not Delete'),
+                        content: const Text(
+                          'Could not check whether other members are praying for this item. Please try again.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                  return;
+                }
+                if (blocked) {
+                  await showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) {
+                      return AlertDialog(
+                        title: const Text('Cannot Delete'),
+                        content: Text(
+                          'Other members are praying for "${topic.title}", so it cannot be deleted.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                  return;
+                }
+                await TopicRepository(
+                  FirebaseFirestore.instance,
+                ).deleteTopicWithSchedules(topic.id, widget.uid);
+              },
+              child: const Text('DELETE', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

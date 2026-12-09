@@ -1,0 +1,1149 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../data/repositories.dart';
+import '../models/day_part.dart';
+import '../models/prayer_models.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
+import '../utils/time_utils.dart';
+
+class TopicDetailScreen extends StatefulWidget {
+  const TopicDetailScreen({
+    super.key,
+    required this.uid,
+    required this.authorName,
+    this.names = const {},
+    this.topic,
+    this.schedule,
+    this.startInEditMode = false,
+    this.circles = const [],
+    this.dayPartTimes = defaultDayPartTimes,
+    this.commentFontSize = 16,
+  });
+
+  final String uid;
+  final String authorName;
+
+  /// Live display names by uid, from public profiles.
+  final Map<String, String> names;
+  final PrayerTopic? topic;
+  final PrayerSchedule? schedule;
+  final bool startInEditMode;
+  final List<PrayerCircle> circles;
+  final Map<DayPart, TimeOfDay> dayPartTimes;
+  final double commentFontSize;
+
+  @override
+  State<TopicDetailScreen> createState() => _TopicDetailScreenState();
+}
+
+class _TopicDetailScreenState extends State<TopicDetailScreen> {
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  List<int> _specificWeekDays = [];
+  List<TopicTime?> _timeSlots = [null, null, null];
+  bool _isEditing = false;
+  String? _selectedCircleId;
+  DateTime? _startDate;
+  DateTime? _endDate;
+  DateTime? _eventDateTime;
+  bool _isDirty = false;
+  bool _isSaving = false;
+
+  bool get _isNew => widget.topic == null;
+  bool get _isOwner => _isNew || widget.topic!.ownerId == widget.uid;
+  bool get _isAdopting => widget.topic != null && !_isOwner && widget.schedule == null;
+
+  @override
+  void initState() {
+    super.initState();
+    _isEditing = widget.startInEditMode || _isNew;
+    if (widget.topic != null) {
+      _titleController.text = widget.topic!.title;
+      _selectedCircleId = widget.topic!.circleId;
+      _eventDateTime = widget.topic!.eventDateTime ?? widget.schedule?.eventDateTime;
+    } else {
+      _timeSlots[0] = const TopicTime(part: DayPart.morning);
+    }
+    final schedule = widget.schedule;
+    if (schedule != null) {
+      _specificWeekDays = List.from(schedule.specificWeekDays);
+      _startDate = schedule.startDate;
+      _endDate = schedule.endDate;
+      for (var i = 0; i < schedule.times.length && i < 3; i++) {
+        _timeSlots[i] = schedule.times[i];
+      }
+    }
+    if (_isAdopting) {
+      _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
+      if (widget.topic!.recommendedTime != null) {
+        _timeSlots[0] = widget.topic!.recommendedTime;
+      }
+    }
+    _titleController.addListener(() => _isDirty = true);
+    _descriptionController.addListener(() => _isDirty = true);
+    _isDirty = false;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _onWillPop() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Discard Changes?'),
+          content: const Text('You have unsaved changes. Are you sure you want to discard them?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('KEEP EDITING'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('DISCARD', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+    return discard ?? false;
+  }
+
+  Future<void> _saveTopic() async {
+    if (_isSaving) return;
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter an item title.')),
+      );
+      return;
+    }
+    if (_selectedCircleId != null && widget.circles.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You must join or create a circle first to share.')),
+      );
+      return;
+    }
+    final filteredTimes = _timeSlots.whereType<TopicTime>().toList();
+    if (filteredTimes.isEmpty && _eventDateTime == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please set at least one prayer time or an event date.')),
+      );
+      return;
+    }
+    if (_specificWeekDays.isEmpty && _eventDateTime == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose at least one schedule day.')),
+      );
+      return;
+    }
+    setState(() => _isSaving = true);
+    if (_isAdopting) {
+      try {
+        await ScheduleRepository(FirebaseFirestore.instance).saveScheduleForTopic(
+          uid: widget.uid,
+          topicId: widget.topic!.id,
+          times: filteredTimes,
+          specificWeekDays: _specificWeekDays,
+          startDate: _startDate,
+          endDate: _endDate,
+          eventDateTime: _eventDateTime,
+        );
+        _isDirty = false;
+        if (mounted) Navigator.pop(context);
+      } on FirebaseException catch (e) {
+        if (mounted) await _showSaveError('Could not save: ${e.code}');
+      } catch (_) {
+        if (mounted) await _showSaveError('Could not save. Please try again.');
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
+      }
+      return;
+    }
+    try {
+      final noteError = await TopicRepository(FirebaseFirestore.instance).saveTopicWithSchedule(
+        uid: widget.uid,
+        authorName: widget.authorName,
+        title: _titleController.text,
+        circleId: _selectedCircleId,
+        circleName: _selectedCircleId == null
+            ? null
+            : widget.circles
+                .where((c) => c.id == _selectedCircleId)
+                .map((c) => c.name)
+                .firstOrNull,
+        times: filteredTimes,
+        specificWeekDays: _specificWeekDays,
+        startDate: _startDate,
+        endDate: _endDate,
+        eventDateTime: _eventDateTime,
+        topicId: widget.topic?.id,
+        scheduleId: widget.schedule?.id,
+        initialNote: _descriptionController.text,
+      );
+      _isDirty = false;
+      if (noteError != null && mounted) {
+        await _showSaveError('Item saved, but the note could not be saved: $noteError');
+      }
+      if (mounted) Navigator.pop(context);
+    } on FirebaseException catch (e) {
+      if (mounted) await _showSaveError('Could not save: ${e.code}');
+    } catch (_) {
+      if (mounted) await _showSaveError('Could not save. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _showSaveError(String message) {
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Save Failed'),
+          content: Text(message),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _pickTimeSlot(int index) async {
+    final result = await showDialog<TopicTime>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Select Prayer Time'),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final part in DayPart.values.where((p) => p != DayPart.specific))
+                ListTile(
+                  onTap: () => Navigator.pop(context, TopicTime(part: part)),
+                  title: Text(part.label),
+                  trailing: Text(
+                    formatTimeOfDay(widget.dayPartTimes[part] ?? defaultDayPartTimes[part]!),
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                  ),
+                  dense: true,
+                ),
+              const Divider(),
+              ListTile(
+                onTap: () async {
+                  final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+                  if (time != null && context.mounted) {
+                    Navigator.pop(context, TopicTime(part: DayPart.specific, specificTime: time));
+                  }
+                },
+                title: const Text(
+                  'Pick Specific Time...',
+                  style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
+                ),
+                dense: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (result != null) {
+      setState(() {
+        _timeSlots[index] = result;
+        _isDirty = true;
+      });
+    }
+  }
+
+  void _showDeleteConfirmation() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          scrollable: true,
+          title: const Text('Delete Permanently?'),
+          content: const Text(
+            'This will permanently delete this prayer topic and all its history. This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('CANCEL')),
+            TextButton(
+              onPressed: () async {
+                bool blocked = false;
+                bool checkFailed = false;
+                try {
+                  blocked = await TopicRepository(FirebaseFirestore.instance)
+                      .hasActiveAdopters(widget.topic!.id);
+                } catch (_) {
+                  checkFailed = true;
+                }
+                if (!context.mounted) return;
+                Navigator.pop(dialogContext);
+                if (checkFailed) {
+                  await showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) {
+                      return AlertDialog(
+                        title: const Text('Could Not Delete'),
+                        content: const Text(
+                          'Could not check whether other members are praying for this item. Please try again.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                  return;
+                }
+                if (blocked) {
+                  await showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) {
+                      return AlertDialog(
+                        title: const Text('Cannot Delete'),
+                        content: Text(
+                          'Other members are praying for "${widget.topic!.title}", so it cannot be deleted.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                  return;
+                }
+                await TopicRepository(
+                  FirebaseFirestore.instance,
+                ).deleteTopicWithSchedules(widget.topic!.id, widget.uid);
+                if (context.mounted) Navigator.pop(context);
+              },
+              child: const Text('DELETE', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _showNoteDialog([TopicNote? noteToEdit]) async {
+    final item = widget.topic!;
+    final textController = TextEditingController(text: noteToEdit?.text ?? '');
+    var isPrivate = noteToEdit?.isPrivate ?? true;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      noteToEdit == null ? 'Add Note/Update' : 'Edit Note/Update',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        _visibilityOption(
+                          label: 'Private',
+                          isActive: isPrivate,
+                          onTap: () => setSheetState(() => isPrivate = true),
+                        ),
+                        const SizedBox(width: 8),
+                        _visibilityOption(
+                          label: 'Shared',
+                          isActive: !isPrivate,
+                          isDisabled: item.circleId == null,
+                          onTap: item.circleId == null
+                              ? null
+                              : () => setSheetState(() => isPrivate = false),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: textController,
+                      maxLines: 5,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        hintText: 'Write a note or update...',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () async {
+                            if (textController.text.trim().isEmpty) return;
+                            await NoteRepository(FirebaseFirestore.instance).saveNote(
+                              topicId: item.id,
+                              uid: widget.uid,
+                              authorName: widget.authorName,
+                              text: textController.text,
+                              isPrivate: isPrivate,
+                              noteId: noteToEdit?.id,
+                            );
+                            if (context.mounted) Navigator.pop(context);
+                          },
+                          child: const Text('Save'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _visibilityOption({
+    required String label,
+    required bool isActive,
+    required VoidCallback? onTap,
+    bool isDisabled = false,
+  }) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: isActive ? theme.colorScheme.primary.withValues(alpha: 0.08) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isActive ? theme.colorScheme.primary : Colors.grey.shade300,
+              width: isActive ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (isActive) Icon(Icons.check, size: 14, color: theme.colorScheme.primary),
+              if (isActive) const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: isDisabled
+                      ? Colors.grey.shade400
+                      : (isActive ? theme.colorScheme.primary : Colors.black87),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: !_isDirty || !_isEditing,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final discard = await _onWillPop();
+        if (discard && context.mounted) Navigator.pop(context);
+      },
+      child: Scaffold(
+        backgroundColor: theme.brightness == Brightness.dark ? Colors.black : Colors.grey.shade50,
+        appBar: AppBar(
+          titleSpacing: 0,
+          backgroundColor: theme.colorScheme.tertiary,
+          iconTheme: const IconThemeData(color: Colors.white),
+          title: Row(
+            children: [
+              const SizedBox(width: 4),
+              Text(
+                _isNew
+                    ? 'New Item'
+                    : (_isAdopting
+                          ? 'Adopt Item'
+                          : (_isEditing ? 'Edit Item' : 'Notes & Updates')),
+                style: AppText.appBarTitle,
+              ),
+            ],
+          ),
+          actions: [
+            if (_isEditing)
+              _isSaving
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      ),
+                    )
+                  : IconButton(
+                      onPressed: _saveTopic,
+                      icon: const Icon(Icons.check_circle, color: Colors.white, size: 28),
+                    ),
+            if (!_isEditing && !_isNew)
+              IconButton(
+                onPressed: () => _showNoteDialog(),
+                icon: const Icon(Icons.add_circle, color: Colors.white, size: 28),
+                tooltip: 'Add Note',
+              ),
+          ],
+        ),
+        body: _isEditing ? _buildEditMode(theme) : _buildHistoryMode(theme),
+      ),
+    );
+  }
+
+  Widget _buildHistoryMode(ThemeData theme) {
+    final item = widget.topic!;
+    final db = FirebaseFirestore.instance;
+    final circleName = item.circleId == null
+        ? null
+        : widget.circles
+              .where((c) => c.id == item.circleId)
+              .map((c) => c.name)
+              .firstOrNull;
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 0),
+          color: theme.scaffoldBackgroundColor,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(item.title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                  ),
+                  if (!item.isActive)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'PAUSED',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF424242)),
+                      ),
+                    ),
+                ],
+              ),
+              Text(
+                item.circleId == null ? 'Private' : 'Shared (${circleName ?? 'Unknown'})',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: item.circleId == null ? Colors.black87 : theme.colorScheme.primary,
+                  fontWeight: item.circleId == null ? FontWeight.w600 : FontWeight.w900,
+                ),
+              ),
+              const Divider(height: 8),
+            ],
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: TopicRepository(db).watchSharedNotes(item.id),
+            builder: (context, sharedSnapshot) {
+              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: TopicRepository(db).watchOwnPrivateNotes(item.id, widget.uid),
+                builder: (context, privateSnapshot) {
+                  final notes = [
+                    ...(sharedSnapshot.data?.docs ?? []).map(noteFromDoc),
+                    ...(privateSnapshot.data?.docs ?? []).map(noteFromDoc),
+                  ]..sort((a, b) => (a.createdAt ?? DateTime(0)).compareTo(b.createdAt ?? DateTime(0)));
+                  if (notes.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.only(top: 24),
+                      child: Center(child: Text('No notes yet.', style: TextStyle(color: Colors.grey))),
+                    );
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    children: [for (final note in notes) _noteCard(note)],
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _noteCard(TopicNote note) {
+    final mine = note.authorId == widget.uid;
+    final author = resolveAuthorName(
+      authorId: note.authorId,
+      uid: widget.uid,
+      names: widget.names,
+      origStamp: note.origAuthorName,
+    );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        minVerticalPadding: 2,
+        title: Text(note.text, style: TextStyle(fontSize: widget.commentFontSize)),
+        subtitle: Text(
+          '${note.isPrivate ? 'Private' : 'Shared'} • $author • ${note.createdAt == null ? '' : formatAbbreviatedAge(note.createdAt!)}',
+        ),
+        trailing: mine
+            ? PopupMenuButton<String>(
+                onSelected: (value) async {
+                  if (value == 'edit') {
+                    await _showNoteDialog(note);
+                  } else if (value == 'delete') {
+                    await NoteRepository(
+                      FirebaseFirestore.instance,
+                    ).deleteNote(widget.topic!.id, note.id);
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
+              )
+            : null,
+      ),
+    );
+  }
+
+  Widget _buildEditMode(ThemeData theme) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      children: [
+        if (!_isAdopting)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade400),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _typeOption(
+                  label: 'Private',
+                  isSelected: _selectedCircleId == null,
+                  icon: Icons.lock_outline,
+                  onTap: () => setState(() {
+                    _selectedCircleId = null;
+                    _isDirty = true;
+                  }),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: _typeOption(
+                  label: 'Shared',
+                  isSelected: _selectedCircleId != null,
+                  icon: Icons.people_outline,
+                  onTap: () {
+                    if (widget.circles.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('You must join or create a circle first to share.')),
+                      );
+                      return;
+                    }
+                    setState(() {
+                      _selectedCircleId ??= widget.circles.first.id;
+                      _isDirty = true;
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _sectionFrame(
+          label: 'Item Title',
+          child: TextField(
+            controller: _titleController,
+            enabled: _isOwner,
+            maxLines: 1,
+            textCapitalization: TextCapitalization.sentences,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              hintText: 'Prayer item ...',
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(vertical: 4),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (_isNew) ...[
+          _sectionFrame(
+            label: 'Initial Note/Update',
+            child: TextField(
+              controller: _descriptionController,
+              maxLines: 2,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                hintText: 'Prayer item details...',
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 8),
+        const Row(
+          children: [
+            Expanded(child: Divider()),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Text('SCHEDULING INFORMATION', style: AppText.sectionLabel),
+            ),
+            Expanded(child: Divider()),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _sectionFrame(label: 'Event Prayer (optional)', child: _eventPicker()),
+        const SizedBox(height: 8),
+        _sectionFrame(
+          label: 'Schedule Days',
+          headerAction: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => setState(() {
+                  _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
+                  _isDirty = true;
+                }),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(30, 20)),
+                child: const Text('Set All', style: TextStyle(fontSize: 10)),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Text('|', style: TextStyle(color: Colors.grey, fontSize: 10)),
+              ),
+              TextButton(
+                onPressed: () => setState(() {
+                  _specificWeekDays = [];
+                  _isDirty = true;
+                }),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(30, 20)),
+                child: const Text('Clear All', style: TextStyle(fontSize: 10)),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [7, 1, 2, 3, 4, 5, 6].map((day) {
+              final isSelected = _specificWeekDays.contains(day);
+              final label = {7: 'S', 1: 'M', 2: 'T', 3: 'W', 4: 'T', 5: 'F', 6: 'S'}[day]!;
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: InkWell(
+                    onTap: () => setState(() {
+                      isSelected ? _specificWeekDays.remove(day) : _specificWeekDays.add(day);
+                      _isDirty = true;
+                    }),
+                    child: Column(
+                      children: [
+                        Text(
+                          label,
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: isSelected ? Colors.green.withValues(alpha: 0.1) : Colors.white,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: isSelected ? Colors.green : Colors.grey.shade300),
+                          ),
+                          alignment: Alignment.center,
+                          child: isSelected ? const Icon(Icons.check, size: 14, color: Colors.green) : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _sectionFrame(label: 'Date Range (optional)', child: _dateRangePicker()),
+        const SizedBox(height: 8),
+        if (_isAdopting && widget.topic!.recommendedTime != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              onTap: () => setState(() {
+                _timeSlots[0] = widget.topic!.recommendedTime;
+                _isDirty = true;
+              }),
+              child: Text(
+                'Suggested: ${widget.topic!.recommendedTime!.label} (your ${formatTimeOfDay(widget.topic!.recommendedTime!.effectiveTime(widget.dayPartTimes))}) — tap to use',
+                style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        _sectionFrame(
+          label: 'Daily Prayer Times',
+          child: Row(
+            children: [0, 1, 2].map((index) {
+              final slot = _timeSlots[index];
+              return Expanded(
+                child: Container(
+                  height: 36,
+                  margin: EdgeInsets.only(right: index == 2 ? 0 : 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey.shade400),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => _pickTimeSlot(index),
+                          child: Text(
+                            slot?.label ?? 'Set',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: slot == null ? Colors.grey : Colors.black87,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      if (slot != null)
+                        InkWell(
+                          onTap: () => setState(() {
+                            _timeSlots[index] = null;
+                            _isDirty = true;
+                          }),
+                          child: const Icon(Icons.close, size: 12, color: Colors.grey),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (_isOwner && _selectedCircleId != null) ...[
+          _sectionFrame(
+            label: 'Share with Circle',
+            child: Column(
+              children: [
+                for (final circle in widget.circles)
+                  RadioListTile<String?>(
+                    title: Text(circle.name, style: const TextStyle(fontSize: 14)),
+                    value: circle.id,
+                    groupValue: _selectedCircleId,
+                    onChanged: (value) => setState(() {
+                      _selectedCircleId = value;
+                      _isDirty = true;
+                    }),
+                    activeColor: Colors.green,
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+        if (_isOwner && !_isNew)
+          Center(
+            child: TextButton.icon(
+              onPressed: _showDeleteConfirmation,
+              icon: const Icon(Icons.delete, color: Colors.red, size: 18),
+              label: const Text('Delete Item & Schedule', style: TextStyle(color: Colors.red)),
+            ),
+          ),
+        const SizedBox(height: 32),
+      ],
+    );
+  }
+
+  Widget _eventPicker() {
+    return InkWell(
+      onTap: () async {
+        final now = DateTime.now();
+        final pickedDate = await showDatePicker(
+          context: context,
+          initialDate: _eventDateTime ?? now,
+          firstDate: now,
+          lastDate: DateTime(2100),
+        );
+        if (pickedDate == null || !mounted) return;
+        final pickedTime = await showTimePicker(
+          context: context,
+          initialTime: TimeOfDay.fromDateTime(_eventDateTime ?? now),
+        );
+        if (pickedTime == null) return;
+        setState(() {
+          _eventDateTime = DateTime(
+            pickedDate.year,
+            pickedDate.month,
+            pickedDate.day,
+            pickedTime.hour,
+            pickedTime.minute,
+          );
+          _isDirty = true;
+        });
+      },
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: _eventDateTime != null ? Colors.green.withValues(alpha: 0.05) : Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: _eventDateTime != null ? Colors.green : Colors.grey.shade400),
+        ),
+        alignment: Alignment.centerLeft,
+        child: Row(
+          children: [
+            if (_eventDateTime != null) ...[
+              const Icon(Icons.check, size: 12, color: Colors.green),
+              const SizedBox(width: 4),
+            ],
+            const Icon(Icons.event, size: 14, color: Colors.grey),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                _eventDateTime == null
+                    ? 'Set event date & time'
+                    : '${formatShortDate(_eventDateTime!)} ${formatClock(_eventDateTime!)}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: _eventDateTime == null ? Colors.grey.shade500 : Colors.black87,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (_eventDateTime != null)
+              InkWell(
+                onTap: () => setState(() {
+                  _eventDateTime = null;
+                  _isDirty = true;
+                }),
+                child: const Icon(Icons.close, size: 14, color: Colors.grey),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dateRangePicker() {
+    final isRangeActive = _startDate != null || _endDate != null;
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: isRangeActive ? Colors.green.withValues(alpha: 0.05) : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: isRangeActive ? Colors.green : Colors.grey.shade300, width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 22,
+            alignment: Alignment.center,
+            child: isRangeActive ? const Icon(Icons.check, size: 18, color: Colors.green) : null,
+          ),
+          Expanded(
+            child: InkWell(
+              onTap: () async {
+                final now = DateTime.now();
+                final initial = _startDate ?? now;
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: initial.isBefore(now) ? now : initial,
+                  firstDate: now,
+                  lastDate: DateTime(2100),
+                );
+                if (picked != null) {
+                  setState(() {
+                    _startDate = picked;
+                    _endDate ??= picked;
+                    _isDirty = true;
+                  });
+                }
+              },
+              child: Text(
+                _startDate == null ? 'now' : formatShortDate(_startDate!),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: _startDate == null ? Colors.grey : Colors.black87,
+                ),
+              ),
+            ),
+          ),
+          if (_startDate != null)
+            IconButton(
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.close, size: 14, color: Colors.grey),
+              onPressed: () => setState(() {
+                _startDate = null;
+                _isDirty = true;
+              }),
+            ),
+          Container(width: 1, color: Colors.grey.shade300, margin: const EdgeInsets.symmetric(vertical: 8)),
+          Expanded(
+            child: InkWell(
+              onTap: () async {
+                final now = DateTime.now();
+                final startLimit = _startDate ?? now;
+                final initial = _endDate ?? _startDate ?? now;
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: initial.isBefore(startLimit) ? startLimit : initial,
+                  firstDate: startLimit,
+                  lastDate: DateTime(2100),
+                );
+                if (picked != null) {
+                  setState(() {
+                    _endDate = picked;
+                    _isDirty = true;
+                  });
+                }
+              },
+              child: Text(
+                _endDate == null ? 'indefinite' : formatShortDate(_endDate!),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: _endDate == null ? Colors.grey : Colors.black87,
+                ),
+              ),
+            ),
+          ),
+          if (_endDate != null)
+            IconButton(
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.close, size: 14, color: Colors.grey),
+              onPressed: () => setState(() {
+                _endDate = null;
+                _isDirty = true;
+              }),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionFrame({required String label, required Widget child, Widget? headerAction}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(label.toUpperCase(), style: AppText.sectionLabel)),
+              if (headerAction != null) headerAction,
+            ],
+          ),
+          const SizedBox(height: 6),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _typeOption({
+    required String label,
+    required bool isSelected,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? theme.colorScheme.primary.withValues(alpha: 0.08) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? theme.colorScheme.primary : Colors.grey.shade300,
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: isSelected ? theme.colorScheme.primary : Colors.grey.shade600),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+                color: isSelected ? theme.colorScheme.primary : Colors.black87,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

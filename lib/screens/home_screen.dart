@@ -1,0 +1,154 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../data/repositories.dart';
+import '../models/prayer_models.dart';
+import 'circles_screen.dart';
+import 'daily_screen.dart';
+import 'more_menu_screen.dart';
+import 'name_entry_screen.dart';
+import 'topics_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({
+    super.key,
+    required this.uid,
+    required this.email,
+    required this.displayName,
+    required this.onSignOut,
+    required this.onDeleteAccount,
+  });
+
+  final String uid;
+  final String email;
+  final String displayName;
+  final Future<void> Function() onSignOut;
+  final Future<void> Function(String password) onDeleteAccount;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _currentIndex = 0;
+  String _namesKey = '';
+  Stream<Map<String, String>>? _namesStream;
+
+  /// Live display names for me and my circle members, memoized so the
+  /// stream is only rebuilt when the member set actually changes.
+  Stream<Map<String, String>> _watchNames(
+    FirebaseFirestore db,
+    List<PrayerCircle> circles,
+  ) {
+    final uids = <String>{
+      widget.uid,
+      for (final circle in circles) ...circle.memberIds,
+    };
+    final key = (uids.toList()..sort()).join(',');
+    if (key != _namesKey || _namesStream == null) {
+      _namesKey = key;
+      _namesStream = ProfileRepository(db).watchNames(uids);
+    }
+    return _namesStream!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final db = FirebaseFirestore.instance;
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: ProfileRepository(db).watchProfile(widget.uid),
+      builder: (context, profileSnapshot) {
+        if (!profileSnapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final profile = profileSnapshot.data?.data() ?? {};
+        final profileName = profile['displayName'] as String?;
+        final authorName = (profileName != null && profileName.isNotEmpty)
+            ? profileName
+            : widget.displayName;
+        if (authorName.isEmpty) {
+          return NameEntryScreen(uid: widget.uid);
+        }
+        final dayPartTimes = dayPartTimesFrom(profile);
+        final recency = profile['recencyThresholdHours'] as int? ?? 48;
+        final commentFontSize = (profile['commentFontSize'] as num?)?.toDouble() ?? 16;
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: CircleRepository(db).watchCircles(widget.uid),
+          builder: (context, circleSnapshot) {
+            final circles = (circleSnapshot.data?.docs ?? []).map((doc) {
+              final data = doc.data();
+              return PrayerCircle(
+                id: doc.id,
+                name: data['name'] as String? ?? '',
+                ownerId: data['ownerId'] as String? ?? '',
+                memberIds: (data['memberIds'] as List<dynamic>? ?? []).map((e) => e as String).toList(),
+                adminIds: (data['adminIds'] as List<dynamic>? ?? []).map((e) => e as String).toList(),
+              );
+            }).toList();
+            return StreamBuilder<Map<String, String>>(
+              stream: _watchNames(db, circles),
+              builder: (context, namesSnapshot) {
+                final names = namesSnapshot.data ?? const <String, String>{};
+                final screens = [
+                  DailyScreen(
+                    uid: widget.uid,
+                    authorName: authorName,
+                    names: names,
+                    circles: circles,
+                    dayPartTimes: dayPartTimes,
+                    recencyThresholdHours: recency,
+                    commentFontSize: commentFontSize,
+                  ),
+                  ItemsScreen(
+                    uid: widget.uid,
+                    authorName: authorName,
+                    names: names,
+                    circles: circles,
+                    dayPartTimes: dayPartTimes,
+                    recencyThresholdHours: recency,
+                    commentFontSize: commentFontSize,
+                  ),
+                  CirclesScreen(uid: widget.uid),
+                  MoreMenuScreen(
+                    uid: widget.uid,
+                    email: widget.email,
+                    displayName: authorName,
+                    onSignOut: widget.onSignOut,
+                    onDeleteAccount: widget.onDeleteAccount,
+                  ),
+                ];
+                return Scaffold(
+              body: screens[_currentIndex],
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: _currentIndex,
+                onDestinationSelected: (index) => setState(() => _currentIndex = index),
+                destinations: [
+                  NavigationDestination(icon: Icon(Icons.checklist), label: 'Daily Prayers'),
+                  NavigationDestination(
+                    icon: Image.asset(
+                      'assets/icon/praying_hands_white.png',
+                      width: 32,
+                      height: 32,
+                    ),
+                    selectedIcon: Image.asset(
+                      'assets/icon/praying_hands_purple.png',
+                      width: 32,
+                      height: 32,
+                    ),
+                    label: 'Prayer Items',
+                  ),
+                  NavigationDestination(icon: Icon(Icons.groups), label: 'Prayer Circles'),
+                  NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'Menu Items'),
+                ],
+              ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}

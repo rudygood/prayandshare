@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "695889590563",
+    "project_id": "prayandshare-be4c0",
+    "storage_bucket": "prayandshare-be4c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:695889590563:android:c8be66166191310e09f496",
+        "android_client_info": {
+          "package_name": "org.solutionwise.prayandshare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDBsq6enuzAO02xIWJGPUuCtJ4L0NMZYrE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

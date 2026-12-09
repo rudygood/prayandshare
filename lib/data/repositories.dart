@@ -1,0 +1,544 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../models/day_part.dart';
+import '../models/prayer_models.dart';
+import 'firestore_paths.dart';
+
+extension FirstOrNull<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
+}
+
+
+PrayerTopic topicFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  final data = doc.data() ?? {};
+  return PrayerTopic(
+    id: doc.id,
+    ownerId: data['ownerId'] as String? ?? '',
+    origAuthorName:
+        data['origAuthorName'] as String? ?? data['authorName'] as String? ?? '',
+    title: data['title'] as String? ?? '',
+    circleId: data['circleId'] as String?,
+    origCircleName: data['origCircleName'] as String?,
+    sourceTopicId: data['sourceTopicId'] as String?,
+    sourceCircleId: data['sourceCircleId'] as String?,
+    recommendedTime: data['recommendedTime'] is Map
+        ? TopicTime.fromMap(Map<String, dynamic>.from(data['recommendedTime'] as Map))
+        : null,
+    eventDateTime: (data['eventDateTime'] as Timestamp?)?.toDate(),
+    deletedAt: (data['deletedAt'] as Timestamp?)?.toDate(),
+    createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+    modifiedAt: (data['modifiedAt'] as Timestamp?)?.toDate(),
+  );
+}
+
+TopicNote noteFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  final data = doc.data() ?? {};
+  return TopicNote(
+    id: doc.id,
+    authorId: data['authorId'] as String? ?? '',
+    origAuthorName:
+        data['origAuthorName'] as String? ?? data['authorName'] as String? ?? '',
+    text: data['text'] as String? ?? '',
+    isPrivate: data['isPrivate'] as bool? ?? true,
+    createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+    modifiedAt: (data['modifiedAt'] as Timestamp?)?.toDate(),
+  );
+}
+
+PrayerSchedule scheduleFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  final data = doc.data() ?? {};
+  final rawTimes = (data['times'] as List<dynamic>? ?? [])
+      .map((item) => TopicTime.fromMap(Map<String, dynamic>.from(item as Map)))
+      .toList();
+  return PrayerSchedule(
+    id: doc.id,
+    topicId: data['topicId'] as String? ?? '',
+    userId: data['userId'] as String? ?? '',
+    times: rawTimes,
+    recurrenceType: RecurrenceType.values.firstWhere(
+      (value) => value.name == data['recurrenceType'],
+      orElse: () => RecurrenceType.everyday,
+    ),
+    specificWeekDays: (data['specificWeekDays'] as List<dynamic>? ?? [])
+        .map((item) => item as int)
+        .toList(),
+    startDate: (data['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+    endDate: (data['endDate'] as Timestamp?)?.toDate(),
+    eventDateTime: (data['eventDateTime'] as Timestamp?)?.toDate(),
+    isArchived: data['isArchived'] as bool? ?? false,
+    deletedAt: (data['deletedAt'] as Timestamp?)?.toDate(),
+  );
+}
+
+Map<DayPart, TimeOfDay> dayPartTimesFrom(Map<String, dynamic>? data) {
+  final raw = data?['dayPartTimes'] as Map<String, dynamic>?;
+  if (raw == null) return defaultDayPartTimes;
+  final result = Map<DayPart, TimeOfDay>.from(defaultDayPartTimes);
+  for (final part in result.keys) {
+    final value = raw[part.name] as String?;
+    if (value == null) continue;
+    final pieces = value.split(':');
+    if (pieces.length == 2) {
+      result[part] = TimeOfDay(
+        hour: int.tryParse(pieces[0]) ?? result[part]!.hour,
+        minute: int.tryParse(pieces[1]) ?? result[part]!.minute,
+      );
+    }
+  }
+  return result;
+}
+
+String dateKey(DateTime date) {
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '${date.year}-$month-$day';
+}
+
+/// The name to display for an author: the live name from their public
+/// profile, falling back to the orig snapshot stamped on the record,
+/// falling back to 'Me' for the signed-in user and 'Unknown' for anyone
+/// else. The fallbacks are insurance; every account is required to have
+/// a name, so they should never fire.
+String resolveAuthorName({
+  required String authorId,
+  required String uid,
+  required Map<String, String> names,
+  required String origStamp,
+}) {
+  final live = names[authorId];
+  if (live != null && live.isNotEmpty) return live;
+  if (origStamp.isNotEmpty &&
+      origStamp != 'Owner' &&
+      origStamp != 'Me' &&
+      origStamp != 'User') {
+    return origStamp;
+  }
+  return authorId == uid ? 'Me' : 'Unknown';
+}
+
+class TopicRepository {
+  TopicRepository(this._db);
+
+  final FirebaseFirestore _db;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchOwnTopics(String uid) {
+    return _db
+        .collection(FirestorePaths.topics)
+        .where('ownerId', isEqualTo: uid)
+        .snapshots();
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchSharedTopics(
+    List<String> circleIds,
+  ) {
+    if (circleIds.isEmpty) {
+      return Stream.empty();
+    }
+    return _db
+        .collection(FirestorePaths.topics)
+        .where('circleId', whereIn: circleIds.take(30).toList())
+        .snapshots();
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchSharedNotes(String topicId) {
+    return _db
+        .collection(FirestorePaths.notes(topicId))
+        .where('isPrivate', isEqualTo: false)
+        .orderBy('createdAt')
+        .snapshots();
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchOwnPrivateNotes(
+    String topicId,
+    String uid,
+  ) {
+    return _db
+        .collection(FirestorePaths.notes(topicId))
+        .where('authorId', isEqualTo: uid)
+        .where('isPrivate', isEqualTo: true)
+        .orderBy('createdAt')
+        .snapshots();
+  }
+
+  Future<String?> saveTopicWithSchedule({
+    required String uid,
+    required String authorName,
+    required String title,
+    required String? circleId,
+    String? circleName,
+    required List<TopicTime> times,
+    required List<int> specificWeekDays,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required DateTime? eventDateTime,
+    String? topicId,
+    String? scheduleId,
+    String? initialNote,
+  }) async {
+    final topicRef = topicId == null
+        ? _db.collection(FirestorePaths.topics).doc()
+        : _db.collection(FirestorePaths.topics).doc(topicId);
+    final scheduleRef = scheduleId == null
+        ? _db.collection(FirestorePaths.schedules).doc()
+        : _db.collection(FirestorePaths.schedules).doc(scheduleId);
+    final batch = _db.batch();
+    batch.set(topicRef, {
+      'ownerId': uid,
+      'title': title.trim(),
+      'circleId': circleId,
+      'origCircleName': circleId == null ? null : circleName,
+      if (topicId == null) 'origAuthorName': authorName,
+      'recommendedTime': times.isNotEmpty ? times.first.toMap() : null,
+      'eventDateTime': eventDateTime == null
+          ? null
+          : Timestamp.fromDate(eventDateTime.toUtc()),
+      'modifiedAt': FieldValue.serverTimestamp(),
+      if (topicId == null) 'createdAt': FieldValue.serverTimestamp(),
+      if (topicId == null) 'sourceTopicId': null,
+      if (topicId == null) 'sourceCircleId': null,
+    }, SetOptions(merge: true));
+    batch.set(scheduleRef, {
+      'topicId': topicRef.id,
+      'userId': uid,
+      'times': times.map((time) => time.toMap()).toList(),
+      'recurrenceType': RecurrenceType.specificDays.name,
+      'specificWeekDays': specificWeekDays,
+      'startDate': Timestamp.fromDate(startDate ?? DateTime.now()),
+      'endDate': endDate == null ? null : Timestamp.fromDate(endDate),
+      'eventDateTime': eventDateTime == null
+          ? null
+          : Timestamp.fromDate(eventDateTime.toUtc()),
+      'isArchived': false,
+      'modifiedAt': FieldValue.serverTimestamp(),
+      if (scheduleId == null) 'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    await batch.commit();
+    if (topicId == null && initialNote != null && initialNote.trim().isNotEmpty) {
+      try {
+        await _db.collection(FirestorePaths.notes(topicRef.id)).doc().set({
+          'authorId': uid,
+          'origAuthorName': authorName,
+          'text': initialNote.trim(),
+          'isPrivate': true,
+          'createdAt': FieldValue.serverTimestamp(),
+          'modifiedAt': FieldValue.serverTimestamp(),
+        });
+      } on FirebaseException catch (e) {
+        return e.code;
+      }
+    }
+    return null;
+  }
+
+  Future<void> archiveSchedule(String scheduleId, bool archived) {
+    return _db.collection(FirestorePaths.schedules).doc(scheduleId).set({
+      'isArchived': archived,
+      'modifiedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// True when someone other than the owner currently has an active
+  /// schedule for the topic. The owner reads this before deleting: an
+  /// item with active adopters cannot be deleted.
+  Future<bool> hasActiveAdopters(String topicId) async {
+    final snap = await _db.collection(FirestorePaths.adopters(topicId)).get();
+    return snap.docs.isNotEmpty;
+  }
+
+  Future<void> deleteTopicWithSchedules(String topicId, String uid) async {
+    final schedules = await _db
+        .collection(FirestorePaths.schedules)
+        .where('topicId', isEqualTo: topicId)
+        .where('userId', isEqualTo: uid)
+        .get();
+    final batch = _db.batch();
+    for (final doc in schedules.docs) {
+      batch.delete(doc.reference);
+    }
+    batch.delete(_db.collection(FirestorePaths.topics).doc(topicId));
+    await batch.commit();
+  }
+}
+
+class ScheduleRepository {
+  ScheduleRepository(this._db);
+
+  final FirebaseFirestore _db;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchSchedules(String uid) {
+    return _db
+        .collection(FirestorePaths.schedules)
+        .where('userId', isEqualTo: uid)
+        .snapshots();
+  }
+
+  /// Adopt a shared topic: create only the adopter's own schedule for the
+  /// shared topic. No copy of the topic is made, so the item keeps one
+  /// note list. An adopter record is written in the same batch so the
+  /// topic owner can see the item has active adopters.
+  Future<void> saveScheduleForTopic({
+    required String uid,
+    required String topicId,
+    required List<TopicTime> times,
+    required List<int> specificWeekDays,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required DateTime? eventDateTime,
+  }) async {
+    final batch = _db.batch();
+    batch.set(_db.collection(FirestorePaths.schedules).doc(), {
+      'topicId': topicId,
+      'userId': uid,
+      'times': times.map((time) => time.toMap()).toList(),
+      'recurrenceType': RecurrenceType.specificDays.name,
+      'specificWeekDays': specificWeekDays,
+      'startDate': Timestamp.fromDate(startDate ?? DateTime.now()),
+      'endDate': endDate == null ? null : Timestamp.fromDate(endDate),
+      'eventDateTime': eventDateTime == null
+          ? null
+          : Timestamp.fromDate(eventDateTime.toUtc()),
+      'isArchived': false,
+      'modifiedAt': FieldValue.serverTimestamp(),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(_db.collection(FirestorePaths.adopters(topicId)).doc(uid), {
+      'adoptedAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
+  }
+
+  /// Record that the user again has an active schedule for an adopted
+  /// topic (after unarchiving it).
+  Future<void> addAdopter({required String topicId, required String uid}) {
+    return _db.collection(FirestorePaths.adopters(topicId)).doc(uid).set({
+      'adoptedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Remove the adopter record when the user archives an adopted topic.
+  Future<void> removeAdopter({required String topicId, required String uid}) {
+    return _db.collection(FirestorePaths.adopters(topicId)).doc(uid).delete();
+  }
+
+  /// Archive marker for a shared topic the user has not adopted: an empty
+  /// schedule, marked archived, so the item shows in the Archived tab
+  /// through the same schedule join as everything else. It has no times
+  /// and no days, so it never produces Daily entries.
+  Future<void> createEmptyArchivedSchedule({
+    required String uid,
+    required String topicId,
+  }) {
+    return _db.collection(FirestorePaths.schedules).doc().set({
+      'topicId': topicId,
+      'userId': uid,
+      'times': [],
+      'recurrenceType': RecurrenceType.specificDays.name,
+      'specificWeekDays': [],
+      'startDate': Timestamp.fromDate(DateTime.now()),
+      'endDate': null,
+      'eventDateTime': null,
+      'isArchived': true,
+      'modifiedAt': FieldValue.serverTimestamp(),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteSchedule(String scheduleId) {
+    return _db.collection(FirestorePaths.schedules).doc(scheduleId).delete();
+  }
+}
+
+class NoteRepository {
+  NoteRepository(this._db);
+
+  final FirebaseFirestore _db;
+
+  Future<void> saveNote({
+    required String topicId,
+    required String uid,
+    required String authorName,
+    required String text,
+    required bool isPrivate,
+    String? noteId,
+  }) {
+    final ref = noteId == null
+        ? _db.collection(FirestorePaths.notes(topicId)).doc()
+        : _db.collection(FirestorePaths.notes(topicId)).doc(noteId);
+    return ref.set({
+      'authorId': uid,
+      if (noteId == null) 'origAuthorName': authorName,
+      'text': text.trim(),
+      'isPrivate': isPrivate,
+      'modifiedAt': FieldValue.serverTimestamp(),
+      if (noteId == null) 'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> deleteNote(String topicId, String noteId) {
+    return _db.collection(FirestorePaths.notes(topicId)).doc(noteId).delete();
+  }
+}
+
+class CompletionRepository {
+  CompletionRepository(this._db);
+
+  final FirebaseFirestore _db;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchCompletions(
+    String uid,
+    String dayKey,
+  ) {
+    return _db
+        .collection(FirestorePaths.completions(uid))
+        .where('date', isEqualTo: dayKey)
+        .snapshots();
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchAllCompletions(String uid) {
+    return _db.collection(FirestorePaths.completions(uid)).snapshots();
+  }
+
+  Future<void> setCompleted({
+    required String uid,
+    required DailyInstance instance,
+    required String dayKey,
+    required bool completed,
+  }) {
+    return _db
+        .collection(FirestorePaths.completions(uid))
+        .doc('${dayKey}_${instance.uniqueId}')
+        .set({
+          'topicId': instance.topicId,
+          'scheduleId': instance.scheduleId,
+          'date': dayKey,
+          'completed': completed,
+          'modifiedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+  }
+}
+
+class CircleRepository {
+  CircleRepository(this._db);
+
+  final FirebaseFirestore _db;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchCircles(String uid) {
+    return _db
+        .collection(FirestorePaths.circles)
+        .where('memberIds', arrayContains: uid)
+        .snapshots();
+  }
+
+  Future<int> countOwnedCircles(String uid) async {
+    final snap = await _db
+        .collection(FirestorePaths.circles)
+        .where('ownerId', isEqualTo: uid)
+        .get();
+    return snap.docs.length;
+  }
+
+  Future<void> createCircle(String uid, String name) {
+    return _db.collection(FirestorePaths.circles).doc().set({
+      'name': name.trim(),
+      'ownerId': uid,
+      'memberIds': [uid],
+      'adminIds': [uid],
+      'createdAt': FieldValue.serverTimestamp(),
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+  }
+}
+
+class ProfileRepository {
+  ProfileRepository(this._db);
+
+  final FirebaseFirestore _db;
+
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchProfile(String uid) {
+    return _db.collection(FirestorePaths.users).doc(uid).snapshots();
+  }
+
+  Future<void> saveSettings(
+    String uid, {
+    required Map<String, String> dayPartTimes,
+    required bool notificationsEnabled,
+    required double commentFontSize,
+    required int recencyThresholdHours,
+    required String themeMode,
+  }) {
+    return _db.collection(FirestorePaths.users).doc(uid).set({
+      'dayPartTimes': dayPartTimes,
+      'notificationsEnabled': notificationsEnabled,
+      'commentFontSize': commentFontSize,
+      'recencyThresholdHours': recencyThresholdHours,
+      'themeMode': themeMode,
+      'modifiedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// The one write path for a display name: the private profile and the
+  /// public profile other members read. The public write is best-effort
+  /// so a rules or network hiccup can never lock the user out; sign-in
+  /// re-syncs it.
+  Future<void> saveDisplayName(String uid, String displayName) async {
+    final name = displayName.trim();
+    await _db.collection(FirestorePaths.users).doc(uid).set({
+      'displayName': name,
+      'modifiedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    if (name.isEmpty) return;
+    try {
+      await _db.collection(FirestorePaths.publicProfiles).doc(uid).set({
+        'displayName': name,
+        'modifiedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {
+      // Healed at next sign-in by AuthRepository.
+    }
+  }
+
+  /// Live display names for the given users, from their public profiles.
+  /// Emits a uid-to-name map whenever any of them changes.
+  Stream<Map<String, String>> watchNames(Set<String> uids) {
+    final ids = uids.where((id) => id.isNotEmpty).toList();
+    if (ids.isEmpty) return Stream.value(const {});
+    final chunks = <List<String>>[];
+    for (var i = 0; i < ids.length; i += 30) {
+      chunks.add(ids.sublist(i, i + 30 > ids.length ? ids.length : i + 30));
+    }
+    final latest = List<Map<String, String>>.filled(chunks.length, const {});
+    late StreamController<Map<String, String>> controller;
+    final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    controller = StreamController<Map<String, String>>(
+      onListen: () {
+        for (var i = 0; i < chunks.length; i++) {
+          final index = i;
+          subs.add(
+            _db
+                .collection(FirestorePaths.publicProfiles)
+                .where(FieldPath.documentId, whereIn: chunks[index])
+                .snapshots()
+                .listen((snap) {
+              latest[index] = {
+                for (final doc in snap.docs)
+                  doc.id: doc.data()['displayName'] as String? ?? '',
+              };
+              if (!controller.isClosed) {
+                controller.add({for (final part in latest) ...part});
+              }
+            }, onError: controller.addError),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final sub in subs) {
+          await sub.cancel();
+        }
+      },
+    );
+    return controller.stream;
+  }
+}

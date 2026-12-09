@@ -1,0 +1,39 @@
+# PrayAndShare — Codemagic unsigned iOS build (free route, for AltServer)
+#
+# Builds the app unsigned (no Apple Developer membership needed) and
+# packages the resulting .app into an unsigned .ipa (Payload/Runner.app),
+# which AltServer installs and re-signs under Rudy's free Apple ID.
+# No secrets, certificates, or App Store Connect keys are involved.
+#
+# Before the first build, the full Flutter project (including the
+# android/ and ios/ folders from Rudy's Windows tree) must be pushed
+# to the private GitHub repo Codemagic is connected to.
+
+workflows:
+  prayandshare-ios-unsigned:
+    name: PrayAndShare iOS (unsigned, for AltServer)
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Install pods
+        script: |
+          find . -name "Podfile" -execdir pod install \;
+      - name: Build iOS unsigned (release, no codesign)
+        script: |
+          flutter build ios --release --no-codesign
+      - name: Package .app as unsigned .ipa for AltServer
+        script: |
+          set -e
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r prayandshare-unsigned.ipa Payload
+          rm -rf Payload
+    artifacts:
+      - prayandshare-unsigned.ipa
+      - /tmp/xcodebuild_logs/*.log

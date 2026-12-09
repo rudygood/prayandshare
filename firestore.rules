@@ -1,0 +1,152 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function circleData(circleId) {
+      return get(/databases/$(database)/documents/circles/$(circleId)).data;
+    }
+
+    function isCircleMember(circleId) {
+      return signedIn() && circleId != null &&
+        request.auth.uid in circleData(circleId).memberIds;
+    }
+
+    function isCircleAdmin(circleId) {
+      return signedIn() && circleId != null &&
+        request.auth.uid in circleData(circleId).adminIds;
+    }
+
+    function isCircleOwner(circleId) {
+      return signedIn() && circleId != null &&
+        circleData(circleId).ownerId == request.auth.uid;
+    }
+
+    function topicReadable(topic) {
+      return signedIn() &&
+        (topic.ownerId == request.auth.uid || isCircleMember(topic.circleId));
+    }
+
+    function subscriptionUnchanged() {
+      return request.resource.data.get('subscriptionState', 'none') ==
+          resource.data.get('subscriptionState', 'none') &&
+        request.resource.data.get('currentPeriodEnd', null) ==
+          resource.data.get('currentPeriodEnd', null);
+    }
+
+    match /users/{uid} {
+      allow read: if isUser(uid);
+      allow create: if isUser(uid) &&
+        request.resource.data.get('subscriptionState', 'none') == 'none';
+      allow update: if isUser(uid) && subscriptionUnchanged();
+      allow delete: if isUser(uid);
+
+      match /completions/{completionId} {
+        allow read, write: if isUser(uid);
+      }
+    }
+
+    // Display name only, readable by any signed-in user so cards can
+    // join the live name. Everything else about a user stays in
+    // /users/{uid}, readable only by that user. A name is required:
+    // writes with an empty displayName are denied.
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isUser(uid) &&
+        request.resource.data.displayName is string &&
+        request.resource.data.displayName.size() > 0;
+      allow delete: if isUser(uid);
+    }
+
+    match /topics/{topicId} {
+      allow read: if topicReadable(resource.data);
+      allow create: if signedIn() &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if signedIn() &&
+        resource.data.ownerId == request.auth.uid;
+
+      match /notes/{noteId} {
+        allow read: if signedIn() &&
+          (resource.data.authorId == request.auth.uid ||
+            (resource.data.isPrivate == false &&
+              topicReadable(get(/databases/$(database)/documents/topics/$(topicId)).data)));
+        allow create: if signedIn() &&
+          request.resource.data.authorId == request.auth.uid &&
+          topicReadable(get(/databases/$(database)/documents/topics/$(topicId)).data);
+        allow update: if signedIn() &&
+          resource.data.authorId == request.auth.uid &&
+          request.resource.data.authorId == resource.data.authorId;
+        allow delete: if signedIn() &&
+          resource.data.authorId == request.auth.uid;
+      }
+
+      // One document per user with an active schedule for the topic.
+      // Only the topic owner can list them, which is how the owner
+      // learns the item has active adopters before deleting it.
+      match /adopters/{adopterId} {
+        allow read: if signedIn() &&
+          get(/databases/$(database)/documents/topics/$(topicId)).data.ownerId == request.auth.uid;
+        allow create, delete: if signedIn() && adopterId == request.auth.uid;
+      }
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if signedIn() &&
+        resource.data.userId == request.auth.uid;
+    }
+
+    match /circles/{circleId} {
+      // Read must check this document's own memberIds, not fetch it with
+      // get(): a rule that fetches the document cannot guard a list query,
+      // so the whole circles list was denied even though single reads worked.
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+      allow create: if signedIn() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.memberIds == [request.auth.uid] &&
+        request.resource.data.adminIds == [request.auth.uid];
+      allow update: if isCircleOwner(circleId) ||
+        (isCircleAdmin(circleId) &&
+          request.resource.data.ownerId == resource.data.ownerId &&
+          resource.data.ownerId in request.resource.data.memberIds);
+      allow delete: if isCircleOwner(circleId);
+
+      match /members/{memberId} {
+        allow read: if isCircleMember(circleId);
+        allow create: if isCircleOwner(circleId) || isCircleAdmin(circleId) ||
+          (memberId == request.auth.uid && isCircleOwner(circleId));
+        allow update, delete: if isCircleOwner(circleId) || isCircleAdmin(circleId);
+      }
+    }
+
+    match /invites/{inviteId} {
+      allow read: if isCircleAdmin(resource.data.circleId) ||
+        isCircleOwner(resource.data.circleId) ||
+        (signedIn() && request.auth.token.email_verified == true &&
+          request.auth.token.email == resource.data.emailLower);
+      allow create, update: if isCircleAdmin(request.resource.data.circleId) ||
+        isCircleOwner(request.resource.data.circleId);
+      allow delete: if isCircleAdmin(resource.data.circleId) ||
+        isCircleOwner(resource.data.circleId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
