@@ -470,18 +470,12 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 _cardDragOffset = reveal ? -_actionRevealWidth : 0;
               });
             },
-            child: OverflowBox(
-              alignment: Alignment.centerLeft,
-              maxWidth: cardWidth + _actionRevealWidth,
-              child: SizedBox(
-                width: cardWidth + _actionRevealWidth,
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: cardWidth,
-                        child: Stack(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                SizedBox(
+                  width: cardWidth,
+                  child: Stack(
                           children: [
                             Container(
                               margin: const EdgeInsets.only(bottom: 6),
@@ -649,11 +643,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
                           ],
                         ),
                       ),
-                      SizedBox(
-                        width: _actionRevealWidth,
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          decoration: BoxDecoration(
+                Positioned(
+                  left: cardWidth,
+                  top: 0,
+                  bottom: 6,
+                  width: _actionRevealWidth,
+                  child: Container(
+                    decoration: BoxDecoration(
                             color: theme.brightness == Brightness.dark
                                 ? Colors.grey.shade800
                                 : AppColors.lavender,
@@ -699,12 +695,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
                               ],
                             ],
                           ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         );
