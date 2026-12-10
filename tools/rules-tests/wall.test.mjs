@@ -123,6 +123,26 @@ describe('group wall', () => {
     await assertFails(getDoc(doc(db, 'users/bob')));
   });
 
+  test('member can list shared topics for their circle, non-member cannot', async () => {
+    const bobDb = env.authenticatedContext('bob').firestore();
+    const snap = await assertSucceeds(
+      getDocs(query(collection(bobDb, 'topics'), where('circleId', 'in', ['b']))),
+    );
+    assert.deepEqual(snap.docs.map((d) => d.id), ['topicB']);
+    const aliceDb = env.authenticatedContext('alice').firestore();
+    await assertFails(
+      getDocs(query(collection(aliceDb, 'topics'), where('circleId', 'in', ['b']))),
+    );
+  });
+
+  test('circle admin can list pending invites for their circle', async () => {
+    const aliceDb = env.authenticatedContext('alice').firestore();
+    const snap = await assertSucceeds(
+      getDocs(query(collection(aliceDb, 'invites'), where('circleId', '==', 'a'))),
+    );
+    assert.deepEqual(snap.docs.map((d) => d.id).sort(), ['CODE11', 'CODE22']);
+  });
+
   test('invite is readable only by circle admin and invited email', async () => {
     const carolDb = env.authenticatedContext('carol', {
       email: 'carol@example.com', email_verified: true,

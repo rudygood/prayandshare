@@ -1,11 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../data/repositories.dart';
 import '../models/prayer_models.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_header_title.dart';
+import 'circle_invitations_screen.dart';
 
 class CircleDetailScreen extends StatefulWidget {
   const CircleDetailScreen({
@@ -26,16 +26,6 @@ class CircleDetailScreen extends StatefulWidget {
 }
 
 class _CircleDetailScreenState extends State<CircleDetailScreen> {
-  final _emailController = TextEditingController();
-  String? _lastCode;
-  String? _lastCodeEmail;
-  bool _creatingInvite = false;
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    super.dispose();
-  }
 
   CircleRepository get _repo => CircleRepository(FirebaseFirestore.instance);
 
@@ -96,43 +86,6 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
     return result ?? false;
   }
 
-  Future<void> _createInvite(PrayerCircle circle) async {
-    final email = _emailController.text.trim();
-    if (!email.contains('@') || !email.contains('.')) {
-      await _showError(
-        'Invite by Email',
-        StateError('Enter the email address of the person you are inviting.'),
-      );
-      return;
-    }
-    setState(() => _creatingInvite = true);
-    try {
-      final code = await _repo.createInvite(
-        circle: circle,
-        inviterId: widget.uid,
-        inviterName: widget.authorName,
-        email: email,
-      );
-      if (!mounted) return;
-      setState(() {
-        _lastCode = code;
-        _lastCodeEmail = email.toLowerCase();
-        _emailController.clear();
-      });
-    } catch (e) {
-      await _showError('Could Not Create Invite', e);
-    } finally {
-      if (mounted) setState(() => _creatingInvite = false);
-    }
-  }
-
-  String _expiryLabel(CircleInvite invite) {
-    final expires = invite.expiresAt;
-    if (expires == null) return 'Pending';
-    if (invite.isExpired) return 'Expired';
-    return 'Expires ${expires.month}/${expires.day}/${expires.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -140,11 +93,8 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
       appBar: AppBar(
         centerTitle: false,
         titleSpacing: 0,
-        leading: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Image.asset('assets/icon/prayandshare_icon.png'),
-        ),
-        title: const AppHeaderTitle(tabLabel: 'Prayer Circles'),
+        leading: const BackButton(color: Colors.white),
+        title: const AppHeaderTitle(tabLabel: 'Prayer Circle'),
         backgroundColor: theme.colorScheme.tertiary,
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -187,13 +137,34 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-                child: Text(
-                  '${circle.memberIds.length} Members',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Row(
+                  children: [
+                    Text(
+                      '${circle.memberIds.length} Members',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (canManage)
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => CircleInvitationsScreen(
+                                uid: widget.uid,
+                                authorName: widget.authorName,
+                                circle: circle,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Invitations'),
+                      ),
+                  ],
                 ),
               ),
               _sectionHeader('Members'),
@@ -222,167 +193,6 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                     trailing: _memberActions(circle, memberId, isOwner, canManage),
                   ),
                 ),
-              if (canManage) ...[
-                _sectionHeader('Invite by Email'),
-                Card(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'The invitation is tied to one email address. '
-                          'Only that person, signed in with that verified '
-                          'email, can use the code. It works once and '
-                          'expires in 10 days.',
-                          style: TextStyle(fontSize: 13),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: 'Email address',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed:
-                              _creatingInvite ? null : () => _createInvite(circle),
-                          child: Text(
-                            _creatingInvite ? 'Creating...' : 'Create Invite Code',
-                          ),
-                        ),
-                        if (_lastCode != null) ...[
-                          const SizedBox(height: 16),
-                          Text(
-                            'Code for $_lastCodeEmail:',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Text(
-                                _lastCode!,
-                                style: const TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 4,
-                                  color: AppColors.brand,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Copy code',
-                                icon: const Icon(Icons.copy),
-                                onPressed: () async {
-                                  await Clipboard.setData(
-                                    ClipboardData(text: _lastCode!),
-                                  );
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Invite code copied.'),
-                                      ),
-                                    );
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                          const Text(
-                            'Send this code to that person yourself, '
-                            'for example by text or email.',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                _sectionHeader('Pending Invites'),
-                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: _repo.watchInvites(circle.id),
-                  builder: (context, inviteSnapshot) {
-                    if (inviteSnapshot.hasError) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(
-                          'Could not load invites: ${inviteSnapshot.error}',
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      );
-                    }
-                    final invites = (inviteSnapshot.data?.docs ?? [])
-                        .map(inviteFromDoc)
-                        .where((invite) => invite.isPending)
-                        .toList()
-                      ..sort(
-                        (a, b) => (a.expiresAt ?? DateTime(2100))
-                            .compareTo(b.expiresAt ?? DateTime(2100)),
-                      );
-                    if (invites.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.fromLTRB(6, 4, 6, 8),
-                        child: Text(
-                          'No pending invites.',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      );
-                    }
-                    return Column(
-                      children: [
-                        for (final invite in invites)
-                          Card(
-                            margin: const EdgeInsets.only(bottom: 6),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 6,
-                              ),
-                              minVerticalPadding: 6,
-                              title: Text(
-                                invite.emailLower,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: Text(
-                                'Code ${invite.code} • ${_expiryLabel(invite)}',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              trailing: IconButton(
-                                tooltip: 'Revoke invite',
-                                icon: const Icon(Icons.cancel_outlined,
-                                    color: Colors.red),
-                                onPressed: () async {
-                                  final ok = await _confirm(
-                                    'Revoke Invite?',
-                                    'The code for ${invite.emailLower} will '
-                                        'no longer work.',
-                                    'REVOKE',
-                                  );
-                                  if (!ok) return;
-                                  try {
-                                    await _repo.revokeInvite(invite.code);
-                                  } catch (e) {
-                                    await _showError(
-                                      'Could Not Revoke Invite',
-                                      e,
-                                    );
-                                  }
-                                },
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ],
               const SizedBox(height: 16),
               if (!isOwner)
                 OutlinedButton(

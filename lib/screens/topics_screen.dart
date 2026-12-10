@@ -203,6 +203,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
                           ],
                         ),
                       ),
+                      if (sharedSnapshot.hasError)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            'Could not load circle items: ${sharedSnapshot.error}',
+                            style: const TextStyle(color: Colors.red),
+                          ),
+                        ),
                       if (_isSearchMode)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
