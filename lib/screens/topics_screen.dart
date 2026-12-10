@@ -426,64 +426,15 @@ class _ItemsScreenState extends State<ItemsScreen> {
       );
     }
 
-    return Stack(
-      children: [
-        // Action icons stacked vertically in the real estate exposed
-        // by swiping the card left. The card covers this panel until
-        // it is swiped or the arrow is tapped.
-        Positioned(
-          right: 0,
-          top: 0,
-          bottom: 6,
-          width: _actionRevealWidth,
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.brightness == Brightness.dark
-                  ? Colors.grey.shade800
-                  : AppColors.lavender,
-              borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (!isArchived) ...[
-                  actionButton(
-                    icon: Icons.speaker_notes_outlined,
-                    color: Colors.grey.shade700,
-                    tooltip: 'Notes',
-                    onPressed: () => _openDetail(topic, schedule),
-                  ),
-                  const SizedBox(height: 4),
-                  actionButton(
-                    icon: Icons.archive_outlined,
-                    color: Colors.grey.shade700,
-                    tooltip: 'Archive',
-                    onPressed: () => _archiveConfirmation(schedule, topic),
-                  ),
-                ],
-                if (isArchived) ...[
-                  if (topic.ownerId == widget.uid) ...[
-                    actionButton(
-                      icon: Icons.delete_forever,
-                      color: Colors.red,
-                      tooltip: 'Delete',
-                      onPressed: () => _deleteConfirmation(topic),
-                    ),
-                    const SizedBox(height: 4),
-                  ],
-                  if (schedule != null)
-                    actionButton(
-                      icon: Icons.unarchive_outlined,
-                      color: Colors.green,
-                      tooltip: 'Unarchive',
-                      onPressed: () => _unarchiveSchedule(topic, schedule),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        AnimatedContainer(
+    // The action panel is attached to the right side of the card,
+    // off screen until a left swipe (or tapping the arrow) brings
+    // the whole card-and-panel row left and the icons into view.
+    // Text gets the full card width; the arrow is centered on the
+    // right edge as an overlay so the title is least likely to wrap.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = constraints.maxWidth;
+        return AnimatedContainer(
           duration: isDragging ? Duration.zero : const Duration(milliseconds: 200),
           curve: Curves.easeOut,
           transform: Matrix4.translationValues(dragOffset, 0, 0),
@@ -519,154 +470,245 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 _cardDragOffset = reveal ? -_actionRevealWidth : 0;
               });
             },
-            child: Stack(
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.fromLTRB(12, 6, 38, 6),
-                  decoration: BoxDecoration(
-                    color: isArchived
-                        ? (theme.brightness == Brightness.dark
-                              ? Colors.grey.shade800
-                              : Colors.grey.shade50)
-                        : (theme.brightness == Brightness.dark
-                              ? Colors.grey.shade900
-                              : Colors.white),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: theme.brightness == Brightness.dark
-                          ? Colors.grey.shade800
-                          : Colors.grey.shade200,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              maxWidth: cardWidth + _actionRevealWidth,
+              child: SizedBox(
+                width: cardWidth + _actionRevealWidth,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      InkWell(
-                        onTap: isArchived
-                            ? null
-                            : group == 'shared'
-                                ? () => _openDetail(topic, null, edit: true)
-                                : group == 'adopted'
-                                    ? () => _openDetail(topic, schedule)
-                                    : () => _openDetail(topic, schedule, edit: true),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      SizedBox(
+                        width: cardWidth,
+                        child: Stack(
                           children: [
-                            Text(
-                              topic.title,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 17,
-                                height: 1.05,
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+                              decoration: BoxDecoration(
                                 color: isArchived
-                                    ? Colors.grey.shade700
-                                    : (topic.isActive
-                                          ? (theme.brightness == Brightness.dark
-                                                ? Colors.white
-                                                : Colors.black87)
-                                          : Colors.grey.shade800),
-                                decoration: isArchived || !topic.isActive
-                                    ? TextDecoration.lineThrough
-                                    : null,
+                                    ? (theme.brightness == Brightness.dark
+                                          ? Colors.grey.shade800
+                                          : Colors.grey.shade50)
+                                    : (theme.brightness == Brightness.dark
+                                          ? Colors.grey.shade900
+                                          : Colors.white),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: theme.brightness == Brightness.dark
+                                      ? Colors.grey.shade800
+                                      : Colors.grey.shade200,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
                               ),
-                              overflow: TextOverflow.ellipsis,
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: isArchived
+                                    ? null
+                                    : group == 'shared'
+                                        ? () => _openDetail(topic, null, edit: true)
+                                        : group == 'adopted'
+                                            ? () => _openDetail(topic, schedule)
+                                            : () => _openDetail(topic, schedule, edit: true),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      topic.title,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 17,
+                                        height: 1.05,
+                                        color: isArchived
+                                            ? Colors.grey.shade700
+                                            : (topic.isActive
+                                                  ? (theme.brightness == Brightness.dark
+                                                        ? Colors.white
+                                                        : Colors.black87)
+                                                  : Colors.grey.shade800),
+                                        decoration: isArchived || !topic.isActive
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 30),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            schedule == null
+                                          ? 'Not scheduled'
+                                          : '${_formatDaysDisplay(schedule.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 1.0,
+                                        color: schedule == null
+                                            ? Colors.grey.shade400
+                                            : Colors.grey.shade700,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      circleName == null
+                                          ? 'Private'
+                                          : 'Circle: $circleName',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        height: 1.0,
+                                        color: circleName == null
+                                            ? Colors.grey.shade900
+                                            : AppColors.brand,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      '$author • ${formatAbbreviatedAge(modified)}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        height: 1.0,
+                                        color: Colors.grey.shade900,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                            Text(
-                              schedule == null
-                                  ? 'Not scheduled'
-                                  : '${_formatDaysDisplay(schedule.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.0,
-                                color: schedule == null
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade700,
-                                fontWeight: FontWeight.bold,
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 6,
+                              width: 32,
+                              child: BraceHighlight(
+                                color: isArchived
+                                    ? Colors.grey.shade500
+                                    : (isRecent(
+                                            modified,
+                                            windowHours: widget.recencyThresholdHours,
+                                          )
+                                          ? AppColors.recent
+                                          : AppColors.brand),
+                                wrapWidth: 8,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            Text(
-                              circleName == null ? 'Private' : 'Circle: $circleName',
-                              style: TextStyle(
-                                fontSize: 11,
-                                height: 1.0,
-                                color: circleName == null
-                                    ? Colors.grey.shade900
-                                    : AppColors.brand,
-                                fontWeight: FontWeight.w600,
+                            // Arrow centered on the right edge, overlaid
+                            // so the title can use the full card width.
+                            Positioned(
+                              right: 2,
+                              top: 0,
+                              bottom: 6,
+                              width: 28,
+                              child: Center(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: (isArchived
+                                            ? (theme.brightness == Brightness.dark
+                                                  ? Colors.grey.shade800
+                                                  : Colors.grey.shade50)
+                                            : (theme.brightness == Brightness.dark
+                                                  ? Colors.grey.shade900
+                                                  : Colors.white))
+                                        .withValues(alpha: 0.85),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 28,
+                                      minHeight: 36,
+                                    ),
+                                    tooltip: isRevealed ? 'Hide actions' : 'Show actions',
+                                    onPressed: () {
+                                      setState(() {
+                                        _revealedCardKey = isRevealed ? null : cardKey;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      isRevealed ? Icons.chevron_right : Icons.chevron_left,
+                                      size: 24,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
-                      Text(
-                        '$author • ${formatAbbreviatedAge(modified)}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 1.0,
-                          color: Colors.grey.shade900,
-                          fontWeight: FontWeight.bold,
+                      SizedBox(
+                        width: _actionRevealWidth,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          decoration: BoxDecoration(
+                            color: theme.brightness == Brightness.dark
+                                ? Colors.grey.shade800
+                                : AppColors.lavender,
+                            borderRadius: const BorderRadius.horizontal(
+                              right: Radius.circular(12),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (!isArchived) ...[
+                                actionButton(
+                                  icon: Icons.speaker_notes_outlined,
+                                  color: Colors.grey.shade700,
+                                  tooltip: 'Notes',
+                                  onPressed: () => _openDetail(topic, schedule),
+                                ),
+                                const SizedBox(height: 4),
+                                actionButton(
+                                  icon: Icons.archive_outlined,
+                                  color: Colors.grey.shade700,
+                                  tooltip: 'Archive',
+                                  onPressed: () => _archiveConfirmation(schedule, topic),
+                                ),
+                              ],
+                              if (isArchived) ...[
+                                if (topic.ownerId == widget.uid) ...[
+                                  actionButton(
+                                    icon: Icons.delete_forever,
+                                    color: Colors.red,
+                                    tooltip: 'Delete',
+                                    onPressed: () => _deleteConfirmation(topic),
+                                  ),
+                                  const SizedBox(height: 4),
+                                ],
+                                if (schedule != null)
+                                  actionButton(
+                                    icon: Icons.unarchive_outlined,
+                                    color: Colors.green,
+                                    tooltip: 'Unarchive',
+                                    onPressed: () => _unarchiveSchedule(topic, schedule),
+                                  ),
+                              ],
+                            ],
+                          ),
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 6,
-                  width: 32,
-                  child: BraceHighlight(
-                    color: isArchived
-                        ? Colors.grey.shade500
-                        : (isRecent(modified, windowHours: widget.recencyThresholdHours)
-                              ? AppColors.recent
-                              : AppColors.brand),
-                    wrapWidth: 8,
-                  ),
-                ),
-                // Left arrow at the far right: swipe left, or tap the
-                // arrow, to reveal the action icons. When revealed it
-                // points right to swipe or tap back.
-                Positioned(
-                  right: 2,
-                  top: 0,
-                  bottom: 6,
-                  width: 28,
-                  child: Center(
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
-                      tooltip: isRevealed ? 'Hide actions' : 'Show actions',
-                      onPressed: () {
-                        setState(() {
-                          _revealedCardKey = isRevealed ? null : cardKey;
-                        });
-                      },
-                      icon: Icon(
-                        isRevealed ? Icons.chevron_right : Icons.chevron_left,
-                        size: 24,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
