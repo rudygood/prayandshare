@@ -416,7 +416,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
     }) {
       return IconButton(
         padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
+        constraints: const BoxConstraints.tightFor(width: 36, height: 28),
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: const Size(36, 28),
+          maximumSize: const Size(36, 28),
+          padding: EdgeInsets.zero,
+        ),
         tooltip: tooltip,
         onPressed: () {
           closeActions();
@@ -434,11 +440,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = constraints.maxWidth;
-        return AnimatedContainer(
-          duration: isDragging ? Duration.zero : const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          transform: Matrix4.translationValues(dragOffset, 0, 0),
-          child: GestureDetector(
+        return GestureDetector(
             behavior: HitTestBehavior.translucent,
             onHorizontalDragStart: (_) {
               setState(() {
@@ -473,9 +475,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                SizedBox(
-                  width: cardWidth,
-                  child: Stack(
+                AnimatedContainer(
+                  duration: isDragging ? Duration.zero : const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  transform: Matrix4.translationValues(dragOffset, 0, 0),
+                  child: SizedBox(
+                    width: cardWidth,
+                    child: Stack(
                           children: [
                             Container(
                               margin: const EdgeInsets.only(bottom: 6),
@@ -642,14 +648,23 @@ class _ItemsScreenState extends State<ItemsScreen> {
                             ),
                           ],
                         ),
-                      ),
+                    ),
+                ),
                 Positioned(
-                  left: cardWidth,
+                  right: 0,
                   top: 0,
                   bottom: 6,
                   width: _actionRevealWidth,
-                  child: Container(
-                    decoration: BoxDecoration(
+                  child: AnimatedContainer(
+                    duration: isDragging ? Duration.zero : const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    transform: Matrix4.translationValues(
+                      _actionRevealWidth + dragOffset,
+                      0,
+                      0,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
                             color: theme.brightness == Brightness.dark
                                 ? Colors.grey.shade800
                                 : AppColors.lavender,
@@ -695,11 +710,11 @@ class _ItemsScreenState extends State<ItemsScreen> {
                               ],
                             ],
                           ),
-                  ),
+                      ),
+                    ),
                 ),
               ],
             ),
-          ),
         );
       },
     );
