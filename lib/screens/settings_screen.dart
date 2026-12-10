@@ -45,7 +45,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         titleSpacing: 0,
         title: const Text('Settings', style: AppText.appBarTitle),
         backgroundColor: theme.colorScheme.primary,
-        leading: const BackButton(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: ProfileRepository(FirebaseFirestore.instance).watchProfile(widget.uid),

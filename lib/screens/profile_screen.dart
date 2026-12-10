@@ -78,7 +78,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         titleSpacing: 0,
         title: const Text('Profile', style: AppText.appBarTitle),
         backgroundColor: theme.colorScheme.primary,
-        leading: const BackButton(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),

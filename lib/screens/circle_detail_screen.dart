@@ -93,7 +93,10 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
       appBar: AppBar(
         centerTitle: false,
         titleSpacing: 0,
-        leading: const BackButton(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const AppHeaderTitle(tabLabel: 'Prayer Circle'),
         backgroundColor: theme.colorScheme.tertiary,
       ),

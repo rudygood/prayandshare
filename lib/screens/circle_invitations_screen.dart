@@ -371,7 +371,10 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
       appBar: AppBar(
         centerTitle: false,
         titleSpacing: 0,
-        leading: const BackButton(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const AppHeaderTitle(tabLabel: 'Circle Invitations'),
         backgroundColor: theme.colorScheme.tertiary,
       ),
