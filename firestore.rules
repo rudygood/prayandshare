@@ -86,10 +86,30 @@ service cloud.firestore {
     match /topics/{topicId} {
       allow read: if topicReadable(resource.data);
       allow create: if signedIn() &&
-        request.resource.data.ownerId == request.auth.uid;
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.get('origCircleId', null) == null;
+      // Owner edits: origCircleId is immutable once set (first
+      // adoption stamps it), and an adopted item may be private or
+      // shared with its original circle, never another. Before
+      // first adoption origCircleId is null and sharing is free.
       allow update: if signedIn() &&
         resource.data.ownerId == request.auth.uid &&
-        request.resource.data.ownerId == resource.data.ownerId;
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.get('origCircleId', null) ==
+          resource.data.get('origCircleId', null) &&
+        (request.resource.data.get('circleId', null) == null ||
+          resource.data.get('origCircleId', null) == null ||
+          request.resource.data.circleId == resource.data.origCircleId);
+      // Adoption stamp: a member who can read the shared item sets
+      // origCircleId to its current circle, once. Repeat adoptions
+      // write the same value.
+      allow update: if topicReadable(resource.data) &&
+        resource.data.get('circleId', null) != null &&
+        request.resource.data.get('origCircleId', null) == resource.data.circleId &&
+        (resource.data.get('origCircleId', null) == null ||
+          resource.data.origCircleId == resource.data.circleId) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['origCircleId']);
       allow delete: if signedIn() &&
         resource.data.ownerId == request.auth.uid;
 

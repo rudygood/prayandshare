@@ -22,6 +22,7 @@ PrayerTopic topicFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
         data['origAuthorName'] as String? ?? data['authorName'] as String? ?? '',
     title: data['title'] as String? ?? '',
     circleId: data['circleId'] as String?,
+    origCircleId: data['origCircleId'] as String?,
     origCircleName: data['origCircleName'] as String?,
     sourceTopicId: data['sourceTopicId'] as String?,
     sourceCircleId: data['sourceCircleId'] as String?,
@@ -197,6 +198,7 @@ class TopicRepository {
     required String authorName,
     required String title,
     required String? circleId,
+    String? origCircleId,
     String? circleName,
     required List<TopicTime> times,
     required List<int> specificWeekDays,
@@ -218,6 +220,7 @@ class TopicRepository {
       'ownerId': uid,
       'title': title.trim(),
       'circleId': circleId,
+      'origCircleId': origCircleId,
       'origCircleName': circleId == null ? null : circleName,
       if (topicId == null) 'origAuthorName': authorName,
       'recommendedTime': times.isNotEmpty ? times.first.toMap() : null,
@@ -311,6 +314,7 @@ class ScheduleRepository {
   Future<void> saveScheduleForTopic({
     required String uid,
     required String topicId,
+    required String? circleId,
     required List<TopicTime> times,
     required List<int> specificWeekDays,
     required DateTime? startDate,
@@ -336,15 +340,37 @@ class ScheduleRepository {
     batch.set(_db.collection(FirestorePaths.adopters(topicId)).doc(uid), {
       'adoptedAt': FieldValue.serverTimestamp(),
     });
+    if (circleId != null) {
+      // First adoption stamps the original circle. Merge so repeat
+      // adoptions write the same value.
+      batch.set(
+        _db.collection(FirestorePaths.topics).doc(topicId),
+        {'origCircleId': circleId},
+        SetOptions(merge: true),
+      );
+    }
     await batch.commit();
   }
 
   /// Record that the user again has an active schedule for an adopted
   /// topic (after unarchiving it).
-  Future<void> addAdopter({required String topicId, required String uid}) {
-    return _db.collection(FirestorePaths.adopters(topicId)).doc(uid).set({
+  Future<void> addAdopter({
+    required String topicId,
+    required String uid,
+    String? circleId,
+  }) async {
+    final batch = _db.batch();
+    batch.set(_db.collection(FirestorePaths.adopters(topicId)).doc(uid), {
       'adoptedAt': FieldValue.serverTimestamp(),
     });
+    if (circleId != null) {
+      batch.set(
+        _db.collection(FirestorePaths.topics).doc(topicId),
+        {'origCircleId': circleId},
+        SetOptions(merge: true),
+      );
+    }
+    await batch.commit();
   }
 
   /// Remove the adopter record when the user archives an adopted topic.

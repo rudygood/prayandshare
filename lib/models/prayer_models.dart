@@ -9,6 +9,7 @@ class PrayerTopic {
     required this.origAuthorName,
     required this.title,
     this.circleId,
+    this.origCircleId,
     this.origCircleName,
     this.sourceTopicId,
     this.sourceCircleId,
@@ -28,6 +29,13 @@ class PrayerTopic {
   final String origAuthorName;
   final String title;
   final String? circleId;
+
+  /// The original circle the item was first adopted in. Null until
+  /// first adoption, so its presence also indicates adoption. Once
+  /// set it never changes: it explains the adopter/note linkage left
+  /// behind if the item is made private, and an adopted item can
+  /// return to this circle but never move to another.
+  final String? origCircleId;
 
   /// Snapshot of the circle's name when the item was shared to it.
   /// Support readability only; display uses the live circle name.

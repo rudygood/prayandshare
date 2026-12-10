@@ -768,7 +768,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       await TopicRepository(FirebaseFirestore.instance).archiveSchedule(schedule.id, false);
       if (topic.ownerId != widget.uid) {
         await ScheduleRepository(FirebaseFirestore.instance)
-            .addAdopter(topicId: topic.id, uid: widget.uid);
+            .addAdopter(topicId: topic.id, uid: widget.uid, circleId: topic.circleId);
       }
     }
   }

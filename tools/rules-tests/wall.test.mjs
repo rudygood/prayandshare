@@ -27,6 +27,14 @@ before(async () => {
     await setDoc(doc(db, 'topics/topicB'), {
       ownerId: 'bob', authorName: 'Bob', title: 'B request', circleId: 'b',
     });
+    await setDoc(doc(db, 'topics/topicHomeMove'), {
+      ownerId: 'bob', authorName: 'Bob', title: 'Adopted in B',
+      circleId: 'b', origCircleId: 'b',
+    });
+    await setDoc(doc(db, 'topics/topicHomePrivate'), {
+      ownerId: 'bob', authorName: 'Bob', title: 'Adopted, now private',
+      circleId: null, origCircleId: 'b',
+    });
     await setDoc(doc(db, 'topics/topicB/notes/private1'), {
       authorId: 'bob', authorName: 'Bob', text: 'Private', isPrivate: true,
     });
@@ -85,6 +93,39 @@ describe('group wall', () => {
     );
     assert.deepEqual(snap.docs.map((d) => d.id), ['alice']);
     await assertFails(getDocs(collection(aliceDb, 'topics/topicB/adopters')));
+  });
+
+  test('adopted item cannot move circles, even through private', async () => {
+    const bobDb = env.authenticatedContext('bob').firestore();
+    // Direct move B -> A denied.
+    await assertFails(updateDoc(doc(bobDb, 'topics/topicHomeMove'), {
+      circleId: 'a',
+    }));
+    // Going private is allowed.
+    await assertSucceeds(updateDoc(doc(bobDb, 'topics/topicHomeMove'), {
+      circleId: null,
+    }));
+    // Resharing to a different circle denied; original allowed.
+    await assertFails(updateDoc(doc(bobDb, 'topics/topicHomePrivate'), {
+      circleId: 'a',
+    }));
+    await assertSucceeds(updateDoc(doc(bobDb, 'topics/topicHomePrivate'), {
+      circleId: 'b',
+    }));
+    // origCircleId itself cannot be rewritten by the owner.
+    await assertFails(updateDoc(doc(bobDb, 'topics/topicHomePrivate'), {
+      origCircleId: 'a',
+    }));
+  });
+
+  test('first adoption stamps origCircleId once', async () => {
+    const bobDb = env.authenticatedContext('bob').firestore();
+    await assertSucceeds(updateDoc(doc(bobDb, 'topics/topicB'), {
+      origCircleId: 'b',
+    }));
+    await assertFails(updateDoc(doc(bobDb, 'topics/topicB'), {
+      origCircleId: 'a',
+    }));
   });
 
   test('circle B member reads shared note but not another private note', async () => {

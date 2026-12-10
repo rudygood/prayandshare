@@ -151,12 +151,22 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       );
       return;
     }
+    if (!_isNew && _isOwner && _selectedCircleId != widget.topic!.circleId) {
+      final home = widget.topic!.origCircleId;
+      if (home != null && _selectedCircleId != null && _selectedCircleId != home) {
+        await _showCannotMove(home);
+        return;
+      }
+      final confirmed = await _confirmSharingChange();
+      if (!confirmed) return;
+    }
     setState(() => _isSaving = true);
     if (_isAdopting) {
       try {
         await ScheduleRepository(FirebaseFirestore.instance).saveScheduleForTopic(
           uid: widget.uid,
           topicId: widget.topic!.id,
+          circleId: widget.topic!.circleId,
           times: filteredTimes,
           specificWeekDays: _specificWeekDays,
           startDate: _startDate,
@@ -180,6 +190,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         authorName: widget.authorName,
         title: _titleController.text,
         circleId: _selectedCircleId,
+        origCircleId: widget.topic?.origCircleId,
         circleName: _selectedCircleId == null
             ? null
             : widget.circles
@@ -207,6 +218,89 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  String _circleName(String? circleId) {
+    if (circleId == null) return 'Private';
+    return widget.circles.where((c) => c.id == circleId).map((c) => c.name).firstOrNull ??
+        'the circle';
+  }
+
+  /// Sharing changes on an existing item are consequential, so the
+  /// impact is explained and the owner confirms before saving.
+  Future<bool> _confirmSharingChange() async {
+    final from = widget.topic!.circleId;
+    final to = _selectedCircleId;
+    final String title;
+    final String body;
+    final String confirmLabel;
+    if (from == null && to != null) {
+      title = 'Share This Item?';
+      body =
+          'Members of ${_circleName(to)} will be able to see this item, '
+          'adopt it into their own prayer schedule, and see any notes you '
+          'mark as shared. Your existing notes stay private.';
+      confirmLabel = 'SHARE';
+    } else if (from != null && to == null) {
+      title = 'Make This Item Private?';
+      body =
+          'Members of ${_circleName(from)} will immediately lose access to '
+          'this item and its shared notes. Anyone who adopted it will no '
+          'longer see it in their schedule. Nothing is deleted: their '
+          'schedules and notes are kept, and sharing it with '
+          '${_circleName(from)} again later restores their access.';
+      confirmLabel = 'MAKE PRIVATE';
+    } else {
+      title = 'Move This Item?';
+      body =
+          'Members of ${_circleName(from)} will immediately lose access to '
+          'this item and its shared notes, and anyone there who adopted it '
+          'will no longer see it in their schedule. Members of '
+          '${_circleName(to)} will gain access and will see its shared notes.';
+      confirmLabel = 'MOVE';
+    }
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('CANCEL'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(confirmLabel),
+            ),
+          ],
+        );
+      },
+    );
+    return result ?? false;
+  }
+
+  Future<void> _showCannotMove(String origCircleId) {
+    return showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Cannot Move This Item'),
+          content: Text(
+            'This item was adopted by members of ${_circleName(origCircleId)}, '
+            'so it cannot be shared with a different circle. It can be made '
+            'private, and later shared with ${_circleName(origCircleId)} again.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _showSaveError(String message) {
@@ -765,17 +859,10 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
 
   Widget _buildEditMode(ThemeData theme) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       children: [
         if (!_isAdopting)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade400),
-          ),
-          child: Row(
+          Row(
             children: [
               Expanded(
                 child: _typeOption(
@@ -788,7 +875,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   }),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 6),
               Expanded(
                 child: _typeOption(
                   label: 'Shared',
@@ -810,8 +897,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         _sectionFrame(
           label: 'Item Title',
           child: TextField(
@@ -821,14 +907,14 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
             textCapitalization: TextCapitalization.sentences,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             decoration: const InputDecoration(
-              border: InputBorder.none,
+              border: OutlineInputBorder(),
               hintText: 'Prayer item ...',
               isDense: true,
-              contentPadding: EdgeInsets.symmetric(vertical: 4),
+              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         if (_isNew) ...[
           _sectionFrame(
             label: 'Initial Note/Update',
@@ -837,16 +923,16 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               maxLines: 2,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                border: InputBorder.none,
+                border: OutlineInputBorder(),
                 hintText: 'Prayer item details...',
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 4),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         const Row(
           children: [
             Expanded(child: Divider()),
@@ -857,9 +943,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
             Expanded(child: Divider()),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 6),
         _sectionFrame(label: 'Event Prayer (optional)', child: _eventPicker()),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         _sectionFrame(
           label: 'Schedule Days',
           headerAction: Row(
@@ -925,12 +1011,12 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
             }).toList(),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         _sectionFrame(label: 'Date Range (optional)', child: _dateRangePicker()),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         if (_isAdopting && widget.topic!.recommendedTime != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 6),
             child: InkWell(
               onTap: () => setState(() {
                 _timeSlots[0] = widget.topic!.recommendedTime;
@@ -988,7 +1074,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
             }).toList(),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         if (_isOwner && _selectedCircleId != null) ...[
           _sectionFrame(
             label: 'Share with Circle',
@@ -1063,10 +1149,6 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         alignment: Alignment.centerLeft,
         child: Row(
           children: [
-            if (_eventDateTime != null) ...[
-              const Icon(Icons.check, size: 12, color: Colors.green),
-              const SizedBox(width: 4),
-            ],
             const Icon(Icons.event, size: 14, color: Colors.grey),
             const SizedBox(width: 4),
             Expanded(
@@ -1107,11 +1189,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 22,
-            alignment: Alignment.center,
-            child: isRangeActive ? const Icon(Icons.check, size: 18, color: Colors.green) : null,
-          ),
+          const SizedBox(width: 6),
           Expanded(
             child: InkWell(
               onTap: () async {
@@ -1131,12 +1209,18 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   });
                 }
               },
-              child: Text(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
                 _startDate == null ? 'now' : formatNumericDate(_startDate!),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: _startDate == null ? Colors.grey : Colors.black87,
+                ),
+                maxLines: 1,
+                softWrap: false,
                 ),
               ),
             ),
@@ -1144,7 +1228,13 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
           if (_startDate != null)
             IconButton(
               padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(28, 28),
+                maximumSize: const Size(28, 28),
+                padding: EdgeInsets.zero,
+              ),
               icon: const Icon(Icons.close, size: 14, color: Colors.grey),
               onPressed: () => setState(() {
                 _startDate = null;
@@ -1171,12 +1261,18 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   });
                 }
               },
-              child: Text(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
                 _endDate == null ? 'indefinite' : formatNumericDate(_endDate!),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: _endDate == null ? Colors.grey : Colors.black87,
+                ),
+                maxLines: 1,
+                softWrap: false,
                 ),
               ),
             ),
@@ -1184,7 +1280,13 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
           if (_endDate != null)
             IconButton(
               padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(28, 28),
+                maximumSize: const Size(28, 28),
+                padding: EdgeInsets.zero,
+              ),
               icon: const Icon(Icons.close, size: 14, color: Colors.grey),
               onPressed: () => setState(() {
                 _endDate = null;
@@ -1197,14 +1299,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
   }
 
   Widget _sectionFrame({required String label, required Widget child, Widget? headerAction}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Column(
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -1213,10 +1308,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               if (headerAction != null) headerAction,
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           child,
         ],
-      ),
     );
   }
 
