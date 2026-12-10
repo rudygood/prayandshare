@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -117,6 +118,34 @@ String resolveAuthorName({
     return origStamp;
   }
   return authorId == uid ? 'Me' : 'Unknown';
+}
+
+PrayerCircle circleFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  final data = doc.data() ?? {};
+  return PrayerCircle(
+    id: doc.id,
+    name: data['name'] as String? ?? '',
+    ownerId: data['ownerId'] as String? ?? '',
+    memberIds:
+        (data['memberIds'] as List<dynamic>? ?? []).map((e) => e as String).toList(),
+    adminIds:
+        (data['adminIds'] as List<dynamic>? ?? []).map((e) => e as String).toList(),
+  );
+}
+
+CircleInvite inviteFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  final data = doc.data() ?? {};
+  return CircleInvite(
+    code: doc.id,
+    circleId: data['circleId'] as String? ?? '',
+    origCircleName: data['origCircleName'] as String? ?? '',
+    inviterId: data['inviterId'] as String? ?? '',
+    origInviterName: data['origInviterName'] as String? ?? '',
+    emailLower: data['emailLower'] as String? ?? '',
+    status: data['status'] as String? ?? '',
+    expiresAt: (data['expiresAt'] as Timestamp?)?.toDate(),
+    createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+  );
 }
 
 class TopicRepository {
@@ -437,9 +466,9 @@ class CircleRepository {
   Future<int> countOwnedCircles(String uid) async {
     final snap = await _db
         .collection(FirestorePaths.circles)
-        .where('ownerId', isEqualTo: uid)
+        .where('memberIds', arrayContains: uid)
         .get();
-    return snap.docs.length;
+    return snap.docs.where((doc) => doc.data()['ownerId'] == uid).length;
   }
 
   Future<void> createCircle(String uid, String name) {
@@ -451,6 +480,173 @@ class CircleRepository {
       'createdAt': FieldValue.serverTimestamp(),
       'modifiedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchCircle(String circleId) {
+    return _db.collection(FirestorePaths.circles).doc(circleId).snapshots();
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchInvites(String circleId) {
+    return _db
+        .collection(FirestorePaths.invites)
+        .where('circleId', isEqualTo: circleId)
+        .snapshots();
+  }
+
+  static const _codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+  String _generateCode() {
+    final random = Random.secure();
+    return List.generate(
+      6,
+      (_) => _codeAlphabet[random.nextInt(_codeAlphabet.length)],
+    ).join();
+  }
+
+  /// Create an email-bound invite and return its code. The code is
+  /// the document ID; a transaction keeps a collision from
+  /// overwriting another invite, and we simply mint a fresh code.
+  Future<String> createInvite({
+    required PrayerCircle circle,
+    required String inviterId,
+    required String inviterName,
+    required String email,
+  }) async {
+    final emailLower = email.trim().toLowerCase();
+    for (var attempt = 0; attempt < 5; attempt++) {
+      final code = _generateCode();
+      final ref = _db.collection(FirestorePaths.invites).doc(code);
+      try {
+        await _db.runTransaction((transaction) async {
+          final existing = await transaction.get(ref);
+          if (existing.exists) {
+            throw StateError('code-collision');
+          }
+          transaction.set(ref, {
+            'circleId': circle.id,
+            'origCircleName': circle.name,
+            'inviterId': inviterId,
+            'origInviterName': inviterName,
+            'emailLower': emailLower,
+            'status': 'pending',
+            'expiresAt': Timestamp.fromDate(
+              DateTime.now().add(const Duration(days: 10)),
+            ),
+            'createdAt': FieldValue.serverTimestamp(),
+            'modifiedAt': FieldValue.serverTimestamp(),
+            'usedBy': null,
+            'usedAt': null,
+          });
+        });
+        return code;
+      } on StateError {
+        continue;
+      } on FirebaseException catch (e) {
+        // A collision with another circle's invite reads as
+        // permission-denied; mint a fresh code and try again.
+        if (e.code != 'permission-denied') rethrow;
+        continue;
+      }
+    }
+    throw StateError('Could not create an invite code. Try again.');
+  }
+
+  Future<void> revokeInvite(String code) {
+    return _db.collection(FirestorePaths.invites).doc(code).update({
+      'status': 'revoked',
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Join a circle with an invite code. The invite must be pending,
+  /// unexpired, and issued to the signed-in verified email; the
+  /// security rules check the same things, so a code alone is
+  /// never enough. Returns the circle name for confirmation.
+  Future<String> joinCircle({
+    required String uid,
+    required String email,
+    required String code,
+  }) async {
+    final normalized = code.trim().toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+    if (normalized.isEmpty) {
+      throw StateError('Enter the invite code from your invitation.');
+    }
+    final inviteRef = _db.collection(FirestorePaths.invites).doc(normalized);
+    final inviteSnap = await inviteRef.get();
+    if (!inviteSnap.exists) {
+      throw StateError('That code was not found. Check it and try again.');
+    }
+    final invite = inviteFromDoc(inviteSnap);
+    if (invite.status == 'used') {
+      throw StateError('That code has already been used.');
+    }
+    if (invite.status != 'pending') {
+      throw StateError('That invitation is no longer valid.');
+    }
+    if (invite.isExpired) {
+      throw StateError('That invitation has expired. Ask for a new one.');
+    }
+    if (invite.emailLower != email.trim().toLowerCase()) {
+      throw StateError(
+        'That invitation was issued to a different email address. '
+        'Sign in with the invited email to join.',
+      );
+    }
+    final circleRef = _db.collection(FirestorePaths.circles).doc(invite.circleId);
+    final batch = _db.batch();
+    batch.update(inviteRef, {
+      'status': 'used',
+      'usedBy': uid,
+      'usedAt': FieldValue.serverTimestamp(),
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+    // joinCode is transient: it tells the security rules which
+    // invite authorizes this self-join, and is removed right after.
+    batch.update(circleRef, {
+      'memberIds': FieldValue.arrayUnion([uid]),
+      'joinCode': normalized,
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
+    try {
+      await circleRef.update({
+        'joinCode': FieldValue.delete(),
+        'modifiedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // A leftover joinCode is harmless: the code is single-use
+      // and already marked used.
+    }
+    return invite.origCircleName;
+  }
+
+  Future<void> removeMember(String circleId, String memberId) {
+    return _db.collection(FirestorePaths.circles).doc(circleId).update({
+      'memberIds': FieldValue.arrayRemove([memberId]),
+      'adminIds': FieldValue.arrayRemove([memberId]),
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> setAdmin(String circleId, String memberId, bool isAdmin) {
+    return _db.collection(FirestorePaths.circles).doc(circleId).update({
+      'adminIds': isAdmin
+          ? FieldValue.arrayUnion([memberId])
+          : FieldValue.arrayRemove([memberId]),
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> leaveCircle(String circleId, String uid) {
+    return _db.collection(FirestorePaths.circles).doc(circleId).update({
+      'memberIds': FieldValue.arrayRemove([uid]),
+      'adminIds': FieldValue.arrayRemove([uid]),
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteCircle(String circleId) {
+    return _db.collection(FirestorePaths.circles).doc(circleId).delete();
   }
 }
 

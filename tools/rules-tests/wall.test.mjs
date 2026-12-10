@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { arrayUnion, collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
 let env;
@@ -41,6 +41,17 @@ before(async () => {
     });
     await setDoc(doc(db, 'schedules/schedBob'), {
       userId: 'bob', topicId: 'topicB',
+    });
+    const future = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    await setDoc(doc(db, 'invites/CODE11'), {
+      circleId: 'a', origCircleName: 'A', inviterId: 'alice',
+      origInviterName: 'Alice', emailLower: 'carol@example.com',
+      status: 'pending', expiresAt: future, usedBy: null, usedAt: null,
+    });
+    await setDoc(doc(db, 'invites/CODE22'), {
+      circleId: 'a', origCircleName: 'A', inviterId: 'alice',
+      origInviterName: 'Alice', emailLower: 'dave@example.com',
+      status: 'pending', expiresAt: future, usedBy: null, usedAt: null,
     });
   });
 });
@@ -110,6 +121,54 @@ describe('group wall', () => {
     }));
     // The private profile stays private.
     await assertFails(getDoc(doc(db, 'users/bob')));
+  });
+
+  test('invite is readable only by circle admin and invited email', async () => {
+    const carolDb = env.authenticatedContext('carol', {
+      email: 'carol@example.com', email_verified: true,
+    }).firestore();
+    await assertSucceeds(getDoc(doc(carolDb, 'invites/CODE11')));
+    const bobDb = env.authenticatedContext('bob', {
+      email: 'bob@example.com', email_verified: true,
+    }).firestore();
+    await assertFails(getDoc(doc(bobDb, 'invites/CODE11')));
+  });
+
+  test('self-join without a valid invite is denied', async () => {
+    const eveDb = env.authenticatedContext('eve', {
+      email: 'eve@example.com', email_verified: true,
+    }).firestore();
+    await assertFails(updateDoc(doc(eveDb, 'circles/a'), {
+      memberIds: arrayUnion('eve'), joinCode: 'CODE22',
+    }));
+  });
+
+  test('invited verified email can join once with the code', async () => {
+    const carolDb = env.authenticatedContext('carol', {
+      email: 'carol@example.com', email_verified: true,
+    }).firestore();
+    const batch = writeBatch(carolDb);
+    batch.update(doc(carolDb, 'invites/CODE11'), {
+      status: 'used', usedBy: 'carol', usedAt: new Date(),
+    });
+    batch.update(doc(carolDb, 'circles/a'), {
+      memberIds: arrayUnion('carol'), joinCode: 'CODE11',
+    });
+    await assertSucceeds(batch.commit());
+    // The same code cannot join a second account.
+    const malloryDb = env.authenticatedContext('mallory', {
+      email: 'carol@example.com', email_verified: true,
+    }).firestore();
+    await assertFails(updateDoc(doc(malloryDb, 'circles/a'), {
+      memberIds: arrayUnion('mallory'), joinCode: 'CODE11',
+    }));
+  });
+
+  test('owner can revoke a pending invite', async () => {
+    const aliceDb = env.authenticatedContext('alice').firestore();
+    await assertSucceeds(updateDoc(doc(aliceDb, 'invites/CODE22'), {
+      status: 'revoked',
+    }));
   });
 
   test('public profile requires a non-empty display name', async () => {

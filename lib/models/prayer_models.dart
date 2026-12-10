@@ -113,6 +113,37 @@ class PrayerCircle {
   final List<String> adminIds;
 }
 
+class CircleInvite {
+  const CircleInvite({
+    required this.code,
+    required this.circleId,
+    required this.origCircleName,
+    required this.inviterId,
+    required this.origInviterName,
+    required this.emailLower,
+    required this.status,
+    this.expiresAt,
+    this.createdAt,
+  });
+
+  /// The invite code is also the document ID, which guarantees
+  /// uniqueness and lets the join flow and the security rules
+  /// fetch the invite directly by code.
+  final String code;
+  final String circleId;
+  final String origCircleName;
+  final String inviterId;
+  final String origInviterName;
+  final String emailLower;
+  final String status;
+  final DateTime? expiresAt;
+  final DateTime? createdAt;
+
+  bool get isPending => status == 'pending';
+  bool get isExpired =>
+      expiresAt != null && expiresAt!.isBefore(DateTime.now());
+}
+
 class UserProfile {
   const UserProfile({
     required this.uid,

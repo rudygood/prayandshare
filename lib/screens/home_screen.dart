@@ -110,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     recencyThresholdHours: recency,
                     commentFontSize: commentFontSize,
                   ),
-                  CirclesScreen(uid: widget.uid),
+                  CirclesScreen(uid: widget.uid, authorName: authorName, names: names, email: widget.email),
                   MoreMenuScreen(
                     uid: widget.uid,
                     email: widget.email,

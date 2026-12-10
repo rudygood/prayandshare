@@ -3,11 +3,21 @@ import 'package:flutter/material.dart';
 
 import '../data/repositories.dart';
 import '../widgets/app_header_title.dart';
+import 'circle_detail_screen.dart';
 
 class CirclesScreen extends StatelessWidget {
-  const CirclesScreen({super.key, required this.uid});
+  const CirclesScreen({
+    super.key,
+    required this.uid,
+    required this.authorName,
+    required this.names,
+    required this.email,
+  });
 
   final String uid;
+  final String authorName;
+  final Map<String, String> names;
+  final String email;
 
   Future<String?> _askCircleName(BuildContext context) async {
     final controller = TextEditingController();
@@ -62,7 +72,32 @@ class CirclesScreen extends StatelessWidget {
   }
 
   Future<void> _onAddPressed(BuildContext context) async {
-    final owned = await CircleRepository(FirebaseFirestore.instance).countOwnedCircles(uid);
+    int owned;
+    try {
+      owned = await CircleRepository(FirebaseFirestore.instance)
+          .countOwnedCircles(uid);
+    } catch (e) {
+      final detail = e is FirebaseException ? e.code : e.toString();
+      if (context.mounted) {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Could Not Create Circle'),
+              content: Text('Your circles could not be checked: $detail'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('OK'),
+                ),
+              ],
+            );
+          },
+        );
+      }
+      return;
+    }
     if (owned >= 3) {
       if (context.mounted) {
         await showDialog(
@@ -86,6 +121,115 @@ class CirclesScreen extends StatelessWidget {
     await _createCircle(context, name);
   }
 
+  Future<void> _onJoinPressed(BuildContext context) async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Join Circle'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter the invite code from your invitation. For your '
+                'privacy, the code only works when you are signed in '
+                'with the email address the invitation was sent to '
+                '($email), and nobody outside the circle can see its '
+                'prayer items.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                autocorrect: false,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'Invite code',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('CANCEL'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: const Text('JOIN'),
+            ),
+          ],
+        );
+      },
+    );
+    if (code == null || code.isEmpty) return;
+    try {
+      final circleName = await CircleRepository(FirebaseFirestore.instance)
+          .joinCircle(uid: uid, email: email, code: code);
+      if (context.mounted) {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Welcome'),
+              content: Text('You have joined "$circleName".'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('OK'),
+                ),
+              ],
+            );
+          },
+        );
+      }
+    } catch (e) {
+      final detail = e is FirebaseException
+          ? (e.code == 'permission-denied'
+              ? 'That code was not found, or the invitation was issued '
+                  'to a different email address.'
+              : e.code)
+          : e is StateError
+              ? e.message
+              : e.toString();
+      if (context.mounted) {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Could Not Join Circle'),
+              content: Text(detail),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('OK'),
+                ),
+              ],
+            );
+          },
+        );
+      }
+    }
+  }
+
+  void _openCircle(BuildContext context, String circleId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CircleDetailScreen(
+          uid: uid,
+          authorName: authorName,
+          names: names,
+          circleId: circleId,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -100,6 +244,11 @@ class CirclesScreen extends StatelessWidget {
         title: const AppHeaderTitle(tabLabel: 'Prayer Circles'),
         backgroundColor: theme.colorScheme.tertiary,
         actions: [
+          IconButton(
+            onPressed: () => _onJoinPressed(context),
+            icon: const Icon(Icons.group_add, color: Colors.white, size: 28),
+            tooltip: 'Join Circle',
+          ),
           IconButton(
             onPressed: () => _onAddPressed(context),
             icon: const Icon(Icons.add_circle, color: Colors.white, size: 28),
@@ -133,7 +282,7 @@ class CirclesScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black54),
                   ),
                   SizedBox(height: 8),
-                  Text('Tap the + to create or join a circle.', style: TextStyle(color: Colors.grey)),
+                  Text('Tap + to create a circle, or the people icon to join one.', style: TextStyle(color: Colors.grey)),
                 ],
               ),
             );
@@ -147,6 +296,7 @@ class CirclesScreen extends StatelessWidget {
               return Card(
                 margin: const EdgeInsets.only(bottom: 6),
                 child: ListTile(
+                  onTap: () => _openCircle(context, circles[index].id),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   minVerticalPadding: 6,
                   title: Text(
