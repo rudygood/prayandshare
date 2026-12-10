@@ -1132,7 +1132,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                 }
               },
               child: Text(
-                _startDate == null ? 'now' : formatShortDate(_startDate!),
+                _startDate == null ? 'now' : formatNumericDate(_startDate!),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
@@ -1172,7 +1172,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                 }
               },
               child: Text(
-                _endDate == null ? 'indefinite' : formatShortDate(_endDate!),
+                _endDate == null ? 'indefinite' : formatNumericDate(_endDate!),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,

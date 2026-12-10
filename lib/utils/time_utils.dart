@@ -60,6 +60,12 @@ String formatShortDate(DateTime date) {
   return '${monthShortNames[date.month - 1]} ${date.day}, ${date.year}';
 }
 
+String formatNumericDate(DateTime date) {
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$month/$day/${date.year}';
+}
+
 String formatClock(DateTime date) {
   final hour = date.hour == 0 ? 12 : (date.hour > 12 ? date.hour - 12 : date.hour);
   final minute = date.minute.toString().padLeft(2, '0');
