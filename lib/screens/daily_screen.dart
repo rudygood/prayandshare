@@ -423,15 +423,17 @@ class _DailyScreenState extends State<DailyScreen> {
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  if (circleName != null)
-                                    Text(
-                                      'Circle: $circleName',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.brand,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                  Text(
+                                    circleName == null ? 'Private' : 'Circle: $circleName',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.0,
+                                      color: circleName == null
+                                          ? Colors.grey.shade900
+                                          : AppColors.brand,
+                                      fontWeight: FontWeight.bold,
                                     ),
+                                  ),
                                   Text(
                                     '$authorText • ${formatAbbreviatedAge(modified)}',
                                     style: TextStyle(

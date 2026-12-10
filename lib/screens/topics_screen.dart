@@ -390,7 +390,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       children: [
         Container(
           margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+          padding: const EdgeInsets.fromLTRB(12, 6, 82, 6),
           decoration: BoxDecoration(
             color: isArchived
                 ? (theme.brightness == Brightness.dark ? Colors.grey.shade800 : Colors.grey.shade50)
@@ -423,6 +423,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 17,
+                        height: 1.05,
                         color: isArchived
                             ? Colors.grey.shade700
                             : (topic.isActive
@@ -455,6 +456,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                           : '${_formatDaysDisplay(schedule.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
                       style: TextStyle(
                         fontSize: 12,
+                        height: 1.0,
                         color: schedule == null ? Colors.grey.shade400 : Colors.grey.shade700,
                         fontWeight: FontWeight.bold,
                       ),
@@ -464,6 +466,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                       circleName == null ? 'Private' : 'Circle: $circleName',
                       style: TextStyle(
                         fontSize: 11,
+                        height: 1.0,
                         color: circleName == null ? Colors.grey.shade900 : AppColors.brand,
                         fontWeight: FontWeight.w600,
                       ),
@@ -472,49 +475,58 @@ class _ItemsScreenState extends State<ItemsScreen> {
                   ],
                 ),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '$author • ${formatAbbreviatedAge(modified)}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade900, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  if (!isArchived) ...[
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
-                      onPressed: () => _openDetail(topic, schedule),
-                      icon: Icon(Icons.speaker_notes_outlined, size: 24, color: Colors.grey.shade700),
-                    ),
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
-                      onPressed: () => _archiveConfirmation(schedule, topic),
-                      icon: Icon(Icons.archive_outlined, size: 24, color: Colors.grey.shade700),
-                    ),
-                  ],
-                  if (isArchived) ...[
-                    if (topic.ownerId == widget.uid)
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                        onPressed: () => _deleteConfirmation(topic),
-                        icon: const Icon(Icons.delete_forever, size: 18, color: Colors.red),
-                      ),
-                    if (schedule != null)
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                        onPressed: () => _unarchiveSchedule(topic, schedule),
-                        icon: const Icon(Icons.unarchive_outlined, size: 18, color: Colors.green),
-                      ),
-                  ],
-                ],
+              Text(
+                '$author • ${formatAbbreviatedAge(modified)}',
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.0,
+                  color: Colors.grey.shade900,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
         ),
+          Positioned(
+            right: 10,
+            bottom: 12,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!isArchived) ...[
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 24),
+                    onPressed: () => _openDetail(topic, schedule),
+                    icon: Icon(Icons.speaker_notes_outlined, size: 24, color: Colors.grey.shade700),
+                  ),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 24),
+                    onPressed: () => _archiveConfirmation(schedule, topic),
+                    icon: Icon(Icons.archive_outlined, size: 24, color: Colors.grey.shade700),
+                  ),
+                ],
+                if (isArchived) ...[
+                  if (topic.ownerId == widget.uid)
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 24),
+                      onPressed: () => _deleteConfirmation(topic),
+                      icon: const Icon(Icons.delete_forever, size: 18, color: Colors.red),
+                    ),
+                  if (schedule != null)
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 24),
+                      onPressed: () => _unarchiveSchedule(topic, schedule),
+                      icon: const Icon(Icons.unarchive_outlined, size: 18, color: Colors.green),
+                    ),
+                ],
+              ],
+            ),
+          ),
           Positioned(
             left: 0,
             top: 0,
