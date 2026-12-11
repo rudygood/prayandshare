@@ -155,10 +155,14 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       final home = widget.topic!.origCircleId;
       if (home != null && _selectedCircleId != null && _selectedCircleId != home) {
         await _showCannotMove(home);
+        setState(() => _selectedCircleId = widget.topic!.circleId);
         return;
       }
       final confirmed = await _confirmSharingChange();
-      if (!confirmed) return;
+      if (!confirmed) {
+        setState(() => _selectedCircleId = widget.topic!.circleId);
+        return;
+      }
     }
     setState(() => _isSaving = true);
     if (_isAdopting) {
@@ -220,6 +224,12 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     }
   }
 
+  List<PrayerCircle> _shareableCircles() {
+    final orig = widget.topic?.origCircleId;
+    if (orig == null) return widget.circles;
+    return widget.circles.where((circle) => circle.id == orig).toList();
+  }
+
   String _circleName(String? circleId) {
     if (circleId == null) return 'Private';
     return widget.circles.where((c) => c.id == circleId).map((c) => c.name).firstOrNull ??
@@ -243,12 +253,17 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       confirmLabel = 'SHARE';
     } else if (from != null && to == null) {
       title = 'Make This Item Private?';
-      body =
-          'Members of ${_circleName(from)} will immediately lose access to '
-          'this item and its shared notes. Anyone who adopted it will no '
-          'longer see it in their schedule. Nothing is deleted: their '
-          'schedules and notes are kept, and sharing it with '
-          '${_circleName(from)} again later restores their access.';
+      final adopted = widget.topic!.origCircleId != null;
+      body = adopted
+          ? 'Members of ${_circleName(from)} will immediately lose access '
+              'to this item and its shared notes. Anyone who adopted it '
+              'will no longer see it in their schedule. Nothing is '
+              'deleted: their schedules and notes are kept, and sharing '
+              'it with ${_circleName(from)} again later restores their '
+              'access.'
+          : 'Members of ${_circleName(from)} will immediately lose access '
+              'to this item and its shared notes. Nobody has adopted it, '
+              'so no one\'s schedule is affected. Nothing is deleted.';
       confirmLabel = 'MAKE PRIVATE';
     } else {
       title = 'Move This Item?';
@@ -264,6 +279,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       builder: (context) {
         return AlertDialog(
           title: Text(title),
+          scrollable: true,
           content: Text(body),
           actions: [
             TextButton(
@@ -701,7 +717,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               const SizedBox(width: 4),
               Text(
                 _isNew
-                    ? 'New Item'
+                    ? 'New Prayer Item'
                     : (_isAdopting
                           ? 'Adopt Item'
                           : (_isEditing ? 'Edit Item' : 'Notes & Updates')),
@@ -861,42 +877,6 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       children: [
-        if (!_isAdopting)
-          Row(
-            children: [
-              Expanded(
-                child: _typeOption(
-                  label: 'Private',
-                  isSelected: _selectedCircleId == null,
-                  icon: Icons.lock_outline,
-                  onTap: () => setState(() {
-                    _selectedCircleId = null;
-                    _isDirty = true;
-                  }),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _typeOption(
-                  label: 'Shared',
-                  isSelected: _selectedCircleId != null,
-                  icon: Icons.people_outline,
-                  onTap: () {
-                    if (widget.circles.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('You must join or create a circle first to share.')),
-                      );
-                      return;
-                    }
-                    setState(() {
-                      _selectedCircleId ??= widget.circles.first.id;
-                      _isDirty = true;
-                    });
-                  },
-                ),
-              ),
-            ],
-          ),
         const SizedBox(height: 6),
         _sectionFrame(
           label: 'Item Title',
@@ -1074,30 +1054,39 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
             }).toList(),
           ),
         ),
-        const SizedBox(height: 6),
-        if (_isOwner && _selectedCircleId != null) ...[
+        if (!_isAdopting)
           _sectionFrame(
-            label: 'Share with Circle',
-            child: Column(
-              children: [
-                for (final circle in widget.circles)
-                  RadioListTile<String?>(
-                    title: Text(circle.name, style: const TextStyle(fontSize: 14)),
+            label: 'Circle',
+            child: DropdownButtonFormField<String?>(
+              value: _selectedCircleId,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('None (Private)'),
+                ),
+                for (final circle in _shareableCircles())
+                  DropdownMenuItem<String?>(
                     value: circle.id,
-                    groupValue: _selectedCircleId,
-                    onChanged: (value) => setState(() {
-                      _selectedCircleId = value;
-                      _isDirty = true;
-                    }),
-                    activeColor: Colors.green,
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
+                    child: Text(
+                      circle.name,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
                   ),
               ],
+              onChanged: (value) => setState(() {
+                _selectedCircleId = value;
+                _isDirty = true;
+              }),
             ),
           ),
-          const SizedBox(height: 24),
-        ],
+        const SizedBox(height: 6),
         if (_isOwner && !_isNew)
           Center(
             child: TextButton.icon(
@@ -1314,43 +1303,4 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     );
   }
 
-  Widget _typeOption({
-    required String label,
-    required bool isSelected,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? theme.colorScheme.primary.withValues(alpha: 0.08) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? theme.colorScheme.primary : Colors.grey.shade300,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 16, color: isSelected ? theme.colorScheme.primary : Colors.grey.shade600),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: isSelected ? theme.colorScheme.primary : Colors.black87,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
