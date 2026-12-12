@@ -157,7 +157,7 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
 
   Widget _sectionHeader(String label) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
       child: Text(
         label.toUpperCase(),
         style: const TextStyle(
@@ -178,7 +178,7 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
         Card(
           margin: const EdgeInsets.only(bottom: 6),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -267,7 +267,7 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
         if (inviteSnapshot.hasError) {
           return Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 24),
               child: Text(
                 'Could not load invites: ${inviteSnapshot.error}',
                 textAlign: TextAlign.center,
@@ -290,7 +290,7 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
             _sectionHeader('Pending Invites'),
             if (invites.isEmpty)
               const Padding(
-                padding: EdgeInsets.fromLTRB(6, 4, 6, 8),
+                padding: EdgeInsets.fromLTRB(0, 4, 0, 8),
                 child: Text(
                   'No pending invites.',
                   style: TextStyle(color: Colors.grey),
@@ -302,14 +302,14 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                   margin: const EdgeInsets.only(bottom: 6),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                      horizontal: 6,
                       vertical: 6,
                     ),
                     minVerticalPadding: 6,
                     title: Text(
                       invite.emailLower,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

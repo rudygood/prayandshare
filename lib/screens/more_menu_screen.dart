@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/app_header_title.dart';
 import '../version.dart';
 import 'about_screen.dart';
+import 'help_screen.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
 
@@ -59,6 +60,15 @@ class MoreMenuScreen extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => SettingsScreen(uid: uid)));
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: const Text('Help', style: TextStyle(fontWeight: FontWeight.bold)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => const HelpScreen()));
             },
           ),
           const Divider(),
