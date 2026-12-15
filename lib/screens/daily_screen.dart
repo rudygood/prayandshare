@@ -23,6 +23,7 @@ class DailyScreen extends StatefulWidget {
     this.defaultDayPart = DayPart.morning,
     required this.recencyThresholdHours,
     required this.commentFontSize,
+    this.onOpenItems,
   });
 
   final String uid;
@@ -35,6 +36,10 @@ class DailyScreen extends StatefulWidget {
   final DayPart defaultDayPart;
   final int recencyThresholdHours;
   final double commentFontSize;
+
+  /// Switch to Prayer Items (My Items). Wired by the home screen;
+  /// used by the unscheduled-items badge in the app bar.
+  final VoidCallback? onOpenItems;
 
   @override
   State<DailyScreen> createState() => _DailyScreenState();
@@ -79,7 +84,18 @@ class _DailyScreenState extends State<DailyScreen> {
     final theme = Theme.of(context);
     final db = FirebaseFirestore.instance;
     final today = DateTime.now();
-    return Scaffold(
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: ScheduleRepository(db).watchSchedules(widget.uid),
+      builder: (context, badgeSnapshot) {
+        final unscheduledCount = (badgeSnapshot.data?.docs ?? [])
+            .map(scheduleFromDoc)
+            .where((schedule) =>
+                !schedule.isArchived &&
+                schedule.times.isEmpty &&
+                schedule.specificWeekDays.isEmpty &&
+                schedule.eventDateTime == null)
+            .length;
+        return Scaffold(
       appBar: AppBar(
         centerTitle: false,
         titleSpacing: 0,
@@ -91,6 +107,42 @@ class _DailyScreenState extends State<DailyScreen> {
         backgroundColor: theme.colorScheme.tertiary,
         elevation: 0,
         actions: [
+          if (unscheduledCount > 0)
+            IconButton(
+              onPressed: widget.onOpenItems,
+              tooltip: 'Unscheduled items',
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Image.asset(
+                    'assets/icon/praying_hands_white.png',
+                    width: 28,
+                    height: 28,
+                  ),
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade600,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$unscheduledCount',
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           IconButton(
             onPressed: _openNewItem,
             icon: const Icon(Icons.add_circle, color: Colors.white, size: 28),
@@ -492,6 +544,8 @@ class _DailyScreenState extends State<DailyScreen> {
             ),
         ],
       ],
+        );
+      },
     );
   }
 }

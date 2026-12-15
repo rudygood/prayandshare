@@ -247,7 +247,10 @@ class _HelpScreenState extends State<HelpScreen> {
               'For a quick capture, long-press the PrayAndShare '
               'icon on your home screen and tap Add Prayer Item: '
               'enter a title and an optional note, and the item '
-              'is saved private and not scheduled.',
+              'is saved private and not scheduled. While any '
+              'items are not scheduled, Daily Prayers shows the '
+              'praying hands at the top with an amber count; '
+              'tap it to open My Items and schedule them.',
             ),
             _divider(),
             _section(

@@ -34,6 +34,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  int _itemsResetKey = 0;
   String _authorName = '';
   bool _quickAddShowing = false;
 
@@ -148,8 +149,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     defaultDayPart: defaultDayPart,
                     recencyThresholdHours: recency,
                     commentFontSize: commentFontSize,
+                    onOpenItems: () => setState(() {
+                      _currentIndex = 1;
+                      _itemsResetKey++;
+                    }),
                   ),
                   ItemsScreen(
+                    key: ValueKey(_itemsResetKey),
                     uid: widget.uid,
                     authorName: authorName,
                     names: names,

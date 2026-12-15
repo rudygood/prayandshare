@@ -188,34 +188,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
                 const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Default Prayer Time',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<DayPart>(
-                          value: _defaultDayPart,
-                          icon: const Icon(Icons.arrow_drop_down),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _defaultDayPart = value);
-                              _save();
-                            }
-                          },
-                          items: [DayPart.morning, DayPart.midday, DayPart.evening, DayPart.night]
-                              .map((part) => DropdownMenuItem(value: part, child: Text(part.label)))
-                              .toList(),
-                        ),
-                      ),
-                    ),
-                  ],
+                const Text('Default Prayer Time',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<DayPart>(
+                  value: _defaultDayPart,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  ),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _defaultDayPart = value);
+                      _save();
+                    }
+                  },
+                  items: [DayPart.morning, DayPart.midday, DayPart.evening, DayPart.night]
+                      .map((part) => DropdownMenuItem(value: part, child: Text(part.label)))
+                      .toList(),
                 ),
                 const SizedBox(height: 8),
                 const Text(
