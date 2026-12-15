@@ -238,7 +238,7 @@ class CirclesScreen extends StatelessWidget {
         centerTitle: false,
         titleSpacing: 0,
         leading: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(2),
           child: Image.asset('assets/icon/prayandshare_icon.png'),
         ),
         title: const AppHeaderTitle(tabLabel: 'Prayer Circles'),

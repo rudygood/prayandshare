@@ -1,3 +1,3 @@
 const String appVersion = '1.0.0';
-const int buildNumber = 56;
+const int buildNumber = 59;
 const String versionStamp = '$appVersion (build $buildNumber)';

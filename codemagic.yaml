@@ -26,7 +26,10 @@ workflows:
           find . -name "Podfile" -execdir pod install \;
       - name: Build iOS unsigned (release, no codesign)
         script: |
-          flutter build ios --release --no-codesign
+          # -v: without it, Flutter hides the real Xcode error behind a
+          # generic "select a Development Team" message that does not
+          # apply to this unsigned build.
+          flutter build ios --release --no-codesign -v
       - name: Package .app as unsigned .ipa for AltServer
         script: |
           set -e
