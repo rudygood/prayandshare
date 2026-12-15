@@ -69,8 +69,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _loaded = true;
           }
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -107,33 +109,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 32),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Recency Threshold', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<int>(
-                          value: [24, 48, 72].contains(_recency) ? _recency : 48,
-                          icon: const Icon(Icons.arrow_drop_down),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _recency = value);
-                              _save();
-                            }
-                          },
-                          items: [24, 48, 72]
-                              .map((value) => DropdownMenuItem(value: value, child: Text('$value hours')))
-                              .toList(),
-                        ),
-                      ),
-                    ),
-                  ],
+                const Text('Recency Threshold',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<int>(
+                  value: [24, 48, 72].contains(_recency) ? _recency : 48,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  ),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _recency = value);
+                      _save();
+                    }
+                  },
+                  items: [24, 48, 72]
+                      .map((value) =>
+                          DropdownMenuItem(value: value, child: Text('$value hours')))
+                      .toList(),
                 ),
                 const SizedBox(height: 12),
                 const Center(
@@ -174,6 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 12),
                 for (final part in [DayPart.morning, DayPart.midday, DayPart.evening, DayPart.night])
                   ListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: Text(part.label),
                     trailing: Text(formatTimeOfDay(_dayPartTimes[part] ?? defaultDayPartTimes[part]!)),
                     onTap: () async {
@@ -216,6 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                 ),
                 SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Prayer-time notifications'),
                   value: _notifications,
                   onChanged: (value) {
@@ -223,7 +222,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _save();
                   },
                 ),
-              ],
+                ],
+              ),
             ),
           );
         },

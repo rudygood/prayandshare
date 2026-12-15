@@ -21,8 +21,10 @@ class AboutScreen extends StatelessWidget {
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+        padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('PrayAndShare', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
@@ -32,7 +34,8 @@ class AboutScreen extends StatelessWidget {
               'A prayer list for standalone use and shared prayer circles, with comments linked to prayer requests.',
               style: TextStyle(fontSize: 16),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );
