@@ -543,38 +543,34 @@ class CircleRepository {
       final code = _generateCode();
       final ref = _db.collection(FirestorePaths.invites).doc(code);
       try {
-        await _db.runTransaction((transaction) async {
-          final existing = await transaction.get(ref);
-          if (existing.exists) {
-            throw StateError('code-collision');
-          }
-          transaction.set(ref, {
-            'circleId': circle.id,
-            'origCircleName': circle.name,
-            'inviterId': inviterId,
-            'origInviterName': inviterName,
-            'emailLower': emailLower,
-            'status': 'pending',
-            'expiresAt': Timestamp.fromDate(
-              DateTime.now().add(const Duration(days: 10)),
-            ),
-            'createdAt': FieldValue.serverTimestamp(),
-            'modifiedAt': FieldValue.serverTimestamp(),
-            'usedBy': null,
-            'usedAt': null,
-          });
+        await ref.set({
+          'circleId': circle.id,
+          'origCircleName': circle.name,
+          'inviterId': inviterId,
+          'origInviterName': inviterName,
+          'emailLower': emailLower,
+          'status': 'pending',
+          'expiresAt': Timestamp.fromDate(
+            DateTime.now().add(const Duration(days: 10)),
+          ),
+          'createdAt': FieldValue.serverTimestamp(),
+          'modifiedAt': FieldValue.serverTimestamp(),
+          'usedBy': null,
+          'usedAt': null,
         });
         return code;
-      } on StateError {
-        continue;
       } on FirebaseException catch (e) {
-        // A collision with another circle's invite reads as
-        // permission-denied; mint a fresh code and try again.
+        // A collision with an existing invite reads as an update,
+        // which the rules deny as permission-denied; mint a fresh
+        // code and try again.
         if (e.code != 'permission-denied') rethrow;
         continue;
       }
     }
-    throw StateError('Could not create an invite code. Try again.');
+    throw StateError(
+      'Could not create an invite code: permission denied on every '
+      'attempt. The Firestore rules may need redeploying.',
+    );
   }
 
   Future<void> revokeInvite(String code) {

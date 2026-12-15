@@ -237,9 +237,11 @@ class _HelpScreenState extends State<HelpScreen> {
               'starts at None (Private), so nothing is shared '
               'unless you choose a circle.\n'
               'Tap the check mark at the top to save. An item needs '
-              'a title, at least one schedule day, and at least one '
-              'prayer time, unless it is an event prayer (see '
-              'Scheduling).',
+              'a title. It may be saved without a schedule: clear '
+              'all schedule days and prayer times, and it appears '
+              'in My Items marked "Not scheduled" until you open '
+              'it and give it days and times. It will not appear '
+              'in Daily Prayers while it is not scheduled.',
             ),
             _divider(),
             _section(

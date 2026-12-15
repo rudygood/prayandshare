@@ -403,6 +403,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
       names: widget.names,
       origStamp: topic.origAuthorName,
     );
+    // Saved without a schedule: no days, no times, no event. The
+    // schedule line flags it "Not scheduled" instead of showing days.
+    final isUnscheduled = schedule == null ||
+        (schedule.times.isEmpty &&
+            schedule.specificWeekDays.isEmpty &&
+            schedule.eventDateTime == null &&
+            topic.eventDateTime == null);
     final cardKey = '$group:${topic.id}:${isArchived ? 'archived' : 'active'}';
     final isRevealed = _revealedCardKey == cardKey;
     final isDragging = _draggingCardKey == cardKey;
@@ -552,14 +559,16 @@ class _ItemsScreenState extends State<ItemsScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            schedule == null
+                                            isUnscheduled
                                           ? 'Not scheduled'
-                                          : '${_formatDaysDisplay(schedule.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
+                                          : '${_formatDaysDisplay(schedule!.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
                                       style: TextStyle(
                                         fontSize: 12,
                                         height: 1.0,
-                                        color: schedule == null
-                                            ? Colors.grey.shade400
+                                        color: isUnscheduled
+                                            ? (theme.brightness == Brightness.dark
+                                                ? Colors.amber.shade300
+                                                : Colors.orange.shade800)
                                             : Colors.grey.shade700,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -762,7 +771,12 @@ class _ItemsScreenState extends State<ItemsScreen> {
   }
 
   Future<void> _unarchiveSchedule(PrayerTopic topic, PrayerSchedule schedule) async {
-    if (schedule.times.isEmpty && schedule.specificWeekDays.isEmpty) {
+    if (schedule.times.isEmpty &&
+        schedule.specificWeekDays.isEmpty &&
+        topic.ownerId != widget.uid) {
+      // Empty archive marker for an unadopted shared item: deleting it
+      // returns the item to Circle Items. The owner's own unscheduled
+      // item keeps its empty schedule, so it returns to My Items.
       await ScheduleRepository(FirebaseFirestore.instance).deleteSchedule(schedule.id);
     } else {
       await TopicRepository(FirebaseFirestore.instance).archiveSchedule(schedule.id, false);

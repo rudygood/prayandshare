@@ -139,13 +139,26 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       return;
     }
     final filteredTimes = _timeSlots.whereType<TopicTime>().toList();
-    if (filteredTimes.isEmpty && _eventDateTime == null) {
+    // An item may be saved unscheduled: no days, no times, no event.
+    // It shows in My Items flagged "Not scheduled" and produces no
+    // Daily entries until a schedule is set. A partial schedule
+    // (days without times, or times without days) is still an error,
+    // and adopting a shared item still requires a schedule.
+    final isUnscheduled =
+        filteredTimes.isEmpty && _specificWeekDays.isEmpty && _eventDateTime == null;
+    if (isUnscheduled && _isAdopting) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose schedule days and a prayer time to adopt.')),
+      );
+      return;
+    }
+    if (!isUnscheduled && filteredTimes.isEmpty && _eventDateTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please set at least one prayer time or an event date.')),
       );
       return;
     }
-    if (_specificWeekDays.isEmpty && _eventDateTime == null) {
+    if (!isUnscheduled && _specificWeekDays.isEmpty && _eventDateTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Choose at least one schedule day.')),
       );
@@ -720,7 +733,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                     ? 'New Prayer Item'
                     : (_isAdopting
                           ? 'Adopt Item'
-                          : (_isEditing ? 'Edit Item' : 'Notes & Updates')),
+                          : (_isEditing ? 'Edit Prayer Item' : 'Notes & Updates')),
                 style: AppText.appBarTitle,
               ),
             ],
