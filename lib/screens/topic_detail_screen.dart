@@ -22,6 +22,7 @@ class TopicDetailScreen extends StatefulWidget {
     this.startInEditMode = false,
     this.circles = const [],
     this.dayPartTimes = defaultDayPartTimes,
+    this.defaultDayPart = DayPart.morning,
     this.commentFontSize = 16,
     this.titleFontSize = 17,
   });
@@ -36,6 +37,10 @@ class TopicDetailScreen extends StatefulWidget {
   final bool startInEditMode;
   final List<PrayerCircle> circles;
   final Map<DayPart, TimeOfDay> dayPartTimes;
+
+  /// Filled in when the first schedule day is chosen and no prayer
+  /// time is set yet. From the Default Prayer Time setting.
+  final DayPart defaultDayPart;
   final double commentFontSize;
 
   /// Item-title size on the notes screen, matched to the card the
@@ -71,9 +76,10 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       _titleController.text = widget.topic!.title;
       _selectedCircleId = widget.topic!.circleId;
       _eventDateTime = widget.topic!.eventDateTime ?? widget.schedule?.eventDateTime;
-    } else {
-      _timeSlots[0] = const TopicTime(part: DayPart.morning);
     }
+    // A new item starts with no days and no time, so it can be saved
+    // unscheduled as-is. Choosing the first day fills in the default
+    // prayer time (see _applyDefaultTimeIfNeeded).
     final schedule = widget.schedule;
     if (schedule != null) {
       _specificWeekDays = List.from(schedule.specificWeekDays);
@@ -85,9 +91,8 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     }
     if (_isAdopting) {
       _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
-      if (widget.topic!.recommendedTime != null) {
-        _timeSlots[0] = widget.topic!.recommendedTime;
-      }
+      _timeSlots[0] = widget.topic!.recommendedTime ??
+          TopicTime(part: widget.defaultDayPart);
     }
     _titleController.addListener(() => _isDirty = true);
     _descriptionController.addListener(() => _isDirty = true);
@@ -122,6 +127,14 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       },
     );
     return discard ?? false;
+  }
+
+  /// When a schedule day is chosen and no prayer time is set yet,
+  /// fill in the user's default prayer time.
+  void _applyDefaultTimeIfNeeded() {
+    if (_timeSlots.every((slot) => slot == null)) {
+      _timeSlots[0] = TopicTime(part: widget.defaultDayPart);
+    }
   }
 
   Future<void> _saveTopic() async {
@@ -947,6 +960,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               TextButton(
                 onPressed: () => setState(() {
                   _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
+                  _applyDefaultTimeIfNeeded();
                   _isDirty = true;
                 }),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(30, 20)),
@@ -976,7 +990,12 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: InkWell(
                     onTap: () => setState(() {
-                      isSelected ? _specificWeekDays.remove(day) : _specificWeekDays.add(day);
+                      if (isSelected) {
+                        _specificWeekDays.remove(day);
+                      } else {
+                        _specificWeekDays.add(day);
+                        _applyDefaultTimeIfNeeded();
+                      }
                       _isDirty = true;
                     }),
                     child: Column(

@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../data/repositories.dart';
+import '../models/day_part.dart';
+import '../services/quick_action_service.dart';
+import '../widgets/quick_add_sheet.dart';
 import '../models/prayer_models.dart';
 import 'circles_screen.dart';
 import 'daily_screen.dart';
@@ -31,6 +34,47 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  String _authorName = '';
+  bool _quickAddShowing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    QuickActionService.pendingAdd.addListener(_maybeShowQuickAdd);
+  }
+
+  @override
+  void dispose() {
+    QuickActionService.pendingAdd.removeListener(_maybeShowQuickAdd);
+    super.dispose();
+  }
+
+  /// Consume a long-press "Add Prayer Item" shortcut once the user is
+  /// signed in and the profile name is known. Normal launches never
+  /// set the flag, so normal activity is untouched.
+  void _maybeShowQuickAdd() {
+    if (!QuickActionService.pendingAdd.value ||
+        _quickAddShowing ||
+        _authorName.isEmpty ||
+        !mounted) {
+      return;
+    }
+    QuickActionService.pendingAdd.value = false;
+    _quickAddShowing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        _quickAddShowing = false;
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) =>
+            QuickAddSheet(uid: widget.uid, authorName: _authorName),
+      );
+      _quickAddShowing = false;
+    });
+  }
   String _namesKey = '';
   Stream<Map<String, String>>? _namesStream;
 
@@ -71,7 +115,10 @@ class _HomeScreenState extends State<HomeScreen> {
         if (authorName.isEmpty) {
           return NameEntryScreen(uid: widget.uid);
         }
+        _authorName = authorName;
+        _maybeShowQuickAdd();
         final dayPartTimes = dayPartTimesFrom(profile);
+        final defaultDayPart = defaultDayPartFrom(profile);
         final recency = profile['recencyThresholdHours'] as int? ?? 48;
         final commentFontSize = (profile['commentFontSize'] as num?)?.toDouble() ?? 16;
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -98,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     names: names,
                     circles: circles,
                     dayPartTimes: dayPartTimes,
+                    defaultDayPart: defaultDayPart,
                     recencyThresholdHours: recency,
                     commentFontSize: commentFontSize,
                   ),
@@ -107,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     names: names,
                     circles: circles,
                     dayPartTimes: dayPartTimes,
+                    defaultDayPart: defaultDayPart,
                     recencyThresholdHours: recency,
                     commentFontSize: commentFontSize,
                   ),

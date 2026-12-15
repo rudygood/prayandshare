@@ -19,6 +19,7 @@ class ItemsScreen extends StatefulWidget {
     required this.names,
     required this.circles,
     required this.dayPartTimes,
+    this.defaultDayPart = DayPart.morning,
     required this.recencyThresholdHours,
     required this.commentFontSize,
   });
@@ -30,6 +31,7 @@ class ItemsScreen extends StatefulWidget {
   final Map<String, String> names;
   final List<PrayerCircle> circles;
   final Map<DayPart, TimeOfDay> dayPartTimes;
+  final DayPart defaultDayPart;
   final int recencyThresholdHours;
   final double commentFontSize;
 
@@ -92,6 +94,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
           startInEditMode: edit,
           circles: widget.circles,
           dayPartTimes: widget.dayPartTimes,
+          defaultDayPart: widget.defaultDayPart,
           commentFontSize: widget.commentFontSize,
         ),
       ),

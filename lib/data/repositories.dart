@@ -75,6 +75,15 @@ PrayerSchedule scheduleFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
   );
 }
 
+/// The user's default prayer time part, applied when the first
+/// schedule day is chosen and no time is set yet.
+DayPart defaultDayPartFrom(Map<String, dynamic>? data) {
+  return DayPart.values.firstWhere(
+    (value) => value.name == data?['defaultDayPart'] && value != DayPart.specific,
+    orElse: () => DayPart.morning,
+  );
+}
+
 Map<DayPart, TimeOfDay> dayPartTimesFrom(Map<String, dynamic>? data) {
   final raw = data?['dayPartTimes'] as Map<String, dynamic>?;
   if (raw == null) return defaultDayPartTimes;
@@ -688,6 +697,7 @@ class ProfileRepository {
     required double commentFontSize,
     required int recencyThresholdHours,
     required String themeMode,
+    required String defaultDayPart,
   }) {
     return _db.collection(FirestorePaths.users).doc(uid).set({
       'dayPartTimes': dayPartTimes,
@@ -695,6 +705,7 @@ class ProfileRepository {
       'commentFontSize': commentFontSize,
       'recencyThresholdHours': recencyThresholdHours,
       'themeMode': themeMode,
+      'defaultDayPart': defaultDayPart,
       'modifiedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }

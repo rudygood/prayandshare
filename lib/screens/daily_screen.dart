@@ -20,6 +20,7 @@ class DailyScreen extends StatefulWidget {
     required this.names,
     required this.circles,
     required this.dayPartTimes,
+    this.defaultDayPart = DayPart.morning,
     required this.recencyThresholdHours,
     required this.commentFontSize,
   });
@@ -31,6 +32,7 @@ class DailyScreen extends StatefulWidget {
   final Map<String, String> names;
   final List<PrayerCircle> circles;
   final Map<DayPart, TimeOfDay> dayPartTimes;
+  final DayPart defaultDayPart;
   final int recencyThresholdHours;
   final double commentFontSize;
 
@@ -65,6 +67,7 @@ class _DailyScreenState extends State<DailyScreen> {
           names: widget.names,
           circles: widget.circles,
           dayPartTimes: widget.dayPartTimes,
+          defaultDayPart: widget.defaultDayPart,
           commentFontSize: widget.commentFontSize,
         ),
       ),

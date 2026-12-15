@@ -19,6 +19,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _recency = 48;
   ThemeMode _themeMode = ThemeMode.system;
   Map<DayPart, TimeOfDay> _dayPartTimes = Map.from(defaultDayPartTimes);
+  DayPart _defaultDayPart = DayPart.morning;
   bool _notifications = false;
   bool _loaded = false;
 
@@ -33,6 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       commentFontSize: _fontSize,
       recencyThresholdHours: _recency,
       themeMode: _themeMode.name,
+      defaultDayPart: _defaultDayPart.name,
     );
   }
 
@@ -62,6 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               orElse: () => ThemeMode.system,
             );
             _dayPartTimes = dayPartTimesFrom(data);
+            _defaultDayPart = defaultDayPartFrom(data);
             _notifications = data['notificationsEnabled'] as bool? ?? false;
             _loaded = true;
           }
@@ -184,6 +187,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       }
                     },
                   ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Default Prayer Time',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<DayPart>(
+                          value: _defaultDayPart,
+                          icon: const Icon(Icons.arrow_drop_down),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _defaultDayPart = value);
+                              _save();
+                            }
+                          },
+                          items: [DayPart.morning, DayPart.midday, DayPart.evening, DayPart.night]
+                              .map((part) => DropdownMenuItem(value: part, child: Text(part.label)))
+                              .toList(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Filled in when you choose the first schedule day for an item.',
+                  style: TextStyle(fontSize: 14, color: Colors.blueGrey),
+                ),
                 SwitchListTile(
                   title: const Text('Prayer-time notifications'),
                   value: _notifications,
