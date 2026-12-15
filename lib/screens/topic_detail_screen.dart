@@ -23,6 +23,7 @@ class TopicDetailScreen extends StatefulWidget {
     this.circles = const [],
     this.dayPartTimes = defaultDayPartTimes,
     this.defaultDayPart = DayPart.morning,
+    this.simpleMode = false,
     this.commentFontSize = 16,
     this.titleFontSize = 17,
   });
@@ -41,6 +42,9 @@ class TopicDetailScreen extends StatefulWidget {
   /// Filled in when the first schedule day is chosen and no prayer
   /// time is set yet. From the Default Prayer Time setting.
   final DayPart defaultDayPart;
+
+  /// Schedule by day only: no prayer-time slots are shown or required.
+  final bool simpleMode;
   final double commentFontSize;
 
   /// Item-title size on the notes screen, matched to the card the
@@ -79,7 +83,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     }
     // A new item starts with no days and no time, so it can be saved
     // unscheduled as-is. Choosing the first day fills in the default
-    // prayer time (see _applyDefaultTimeIfNeeded).
+    // prayer time (see _applyDefaultTimeIfNeeded). In Simple mode a
+    // new item starts with every day set, matching the daily-list
+    // way of thinking; Clear All leaves it unscheduled.
     final schedule = widget.schedule;
     if (schedule != null) {
       _specificWeekDays = List.from(schedule.specificWeekDays);
@@ -89,10 +95,15 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         _timeSlots[i] = schedule.times[i];
       }
     }
+    if (_isNew && widget.simpleMode) {
+      _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
+    }
     if (_isAdopting) {
       _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
-      _timeSlots[0] = widget.topic!.recommendedTime ??
-          TopicTime(part: widget.defaultDayPart);
+      if (!widget.simpleMode) {
+        _timeSlots[0] = widget.topic!.recommendedTime ??
+            TopicTime(part: widget.defaultDayPart);
+      }
     }
     _titleController.addListener(() => _isDirty = true);
     _descriptionController.addListener(() => _isDirty = true);
@@ -132,6 +143,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
   /// When a schedule day is chosen and no prayer time is set yet,
   /// fill in the user's default prayer time.
   void _applyDefaultTimeIfNeeded() {
+    if (widget.simpleMode) return;
     if (_timeSlots.every((slot) => slot == null)) {
       _timeSlots[0] = TopicTime(part: widget.defaultDayPart);
     }
@@ -161,11 +173,18 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         filteredTimes.isEmpty && _specificWeekDays.isEmpty && _eventDateTime == null;
     if (isUnscheduled && _isAdopting) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose schedule days and a prayer time to adopt.')),
+        SnackBar(
+            content: Text(widget.simpleMode
+                ? 'Choose schedule days to adopt.'
+                : 'Choose schedule days and a prayer time to adopt.')),
       );
       return;
     }
-    if (!isUnscheduled && filteredTimes.isEmpty && _eventDateTime == null) {
+    // In simple mode days alone are a complete schedule.
+    if (!widget.simpleMode &&
+        !isUnscheduled &&
+        filteredTimes.isEmpty &&
+        _eventDateTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please set at least one prayer time or an event date.')),
       );
@@ -838,6 +857,19 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: TopicRepository(db).watchOwnPrivateNotes(item.id, widget.uid),
                 builder: (context, privateSnapshot) {
+                  if (sharedSnapshot.hasError || privateSnapshot.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Center(
+                        child: Text(
+                          'Could not load notes: '
+                          '${sharedSnapshot.error ?? privateSnapshot.error}',
+                          style: const TextStyle(color: Colors.red),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    );
+                  }
                   final notes = [
                     ...(sharedSnapshot.data?.docs ?? []).map(noteFromDoc),
                     ...(privateSnapshot.data?.docs ?? []).map(noteFromDoc),
@@ -963,8 +995,8 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   _applyDefaultTimeIfNeeded();
                   _isDirty = true;
                 }),
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(30, 20)),
-                child: const Text('Set All', style: TextStyle(fontSize: 10)),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(44, 28)),
+                child: const Text('Set All', style: TextStyle(fontSize: 13)),
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4),
@@ -975,8 +1007,8 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   _specificWeekDays = [];
                   _isDirty = true;
                 }),
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(30, 20)),
-                child: const Text('Clear All', style: TextStyle(fontSize: 10)),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(44, 28)),
+                child: const Text('Clear All', style: TextStyle(fontSize: 13)),
               ),
             ],
           ),
@@ -1026,7 +1058,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         const SizedBox(height: 6),
         _sectionFrame(label: 'Date Range (optional)', child: _dateRangePicker()),
         const SizedBox(height: 6),
-        if (_isAdopting && widget.topic!.recommendedTime != null)
+        if (!widget.simpleMode && _isAdopting && widget.topic!.recommendedTime != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: InkWell(
@@ -1040,7 +1072,8 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               ),
             ),
           ),
-        _sectionFrame(
+        if (!widget.simpleMode)
+          _sectionFrame(
           label: 'Daily Prayer Times',
           child: Row(
             children: [0, 1, 2].map((index) {
@@ -1085,7 +1118,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               );
             }).toList(),
           ),
-        ),
+          ),
         if (!_isAdopting)
           _sectionFrame(
             label: 'Circle',
@@ -1176,7 +1209,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               child: Text(
                 _eventDateTime == null
                     ? 'Set event date & time'
-                    : '${formatShortDate(_eventDateTime!)} ${formatClock(_eventDateTime!)}',
+                    : '${formatShortDate(_eventDateTime!)} ${formatClock(_eventDateTime!)} ${_eventDateTime!.timeZoneName}',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,

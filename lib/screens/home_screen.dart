@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../data/repositories.dart';
 import '../models/day_part.dart';
+import '../models/schedule_mode.dart';
 import '../services/quick_action_service.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../models/prayer_models.dart';
 import 'circles_screen.dart';
 import 'daily_screen.dart';
+import 'mode_choice_screen.dart';
 import 'more_menu_screen.dart';
 import 'name_entry_screen.dart';
 import 'topics_screen.dart';
@@ -116,6 +118,11 @@ class _HomeScreenState extends State<HomeScreen> {
         if (authorName.isEmpty) {
           return NameEntryScreen(uid: widget.uid);
         }
+        final scheduleMode = scheduleModeFrom(profile);
+        if (scheduleMode == null) {
+          return ModeChoiceScreen(uid: widget.uid);
+        }
+        final simpleMode = scheduleMode == ScheduleMode.simple;
         _authorName = authorName;
         _maybeShowQuickAdd();
         final dayPartTimes = dayPartTimesFrom(profile);
@@ -147,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     circles: circles,
                     dayPartTimes: dayPartTimes,
                     defaultDayPart: defaultDayPart,
+                    simpleMode: simpleMode,
                     recencyThresholdHours: recency,
                     commentFontSize: commentFontSize,
                     onOpenItems: () => setState(() {
@@ -162,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     circles: circles,
                     dayPartTimes: dayPartTimes,
                     defaultDayPart: defaultDayPart,
+                    simpleMode: simpleMode,
                     recencyThresholdHours: recency,
                     commentFontSize: commentFontSize,
                   ),

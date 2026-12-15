@@ -21,6 +21,7 @@ class DailyScreen extends StatefulWidget {
     required this.circles,
     required this.dayPartTimes,
     this.defaultDayPart = DayPart.morning,
+    this.simpleMode = false,
     required this.recencyThresholdHours,
     required this.commentFontSize,
     this.onOpenItems,
@@ -34,6 +35,7 @@ class DailyScreen extends StatefulWidget {
   final List<PrayerCircle> circles;
   final Map<DayPart, TimeOfDay> dayPartTimes;
   final DayPart defaultDayPart;
+  final bool simpleMode;
   final int recencyThresholdHours;
   final double commentFontSize;
 
@@ -73,6 +75,7 @@ class _DailyScreenState extends State<DailyScreen> {
           circles: widget.circles,
           dayPartTimes: widget.dayPartTimes,
           defaultDayPart: widget.defaultDayPart,
+          simpleMode: widget.simpleMode,
           commentFontSize: widget.commentFontSize,
         ),
       ),
@@ -173,6 +176,7 @@ class _DailyScreenState extends State<DailyScreen> {
                       topics: topics,
                       schedules: schedules,
                       dayPartTimes: dayPartTimes,
+                      simpleMode: widget.simpleMode,
                     );
                     if (instances.isEmpty) return 0;
                     final done = instances
@@ -186,8 +190,10 @@ class _DailyScreenState extends State<DailyScreen> {
                     topics: topics,
                     schedules: schedules,
                     dayPartTimes: dayPartTimes,
+                    simpleMode: widget.simpleMode,
                   );
-                  final groups = service.groupInstances(instances);
+                  final groups = service.groupInstances(instances,
+                      simpleMode: widget.simpleMode);
                   return Column(
                     children: [
                       Container(
@@ -375,10 +381,11 @@ class _DailyScreenState extends State<DailyScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       children: [
         for (final entry in groups.entries) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 10, 0, 4),
-            child: Text(entry.key.toUpperCase(), style: AppText.groupHeader),
-          ),
+          if (entry.key.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 10, 0, 4),
+              child: Text(entry.key.toUpperCase(), style: AppText.groupHeader),
+            ),
           for (final instance in entry.value)
             Builder(
               builder: (context) {
@@ -459,6 +466,7 @@ class _DailyScreenState extends State<DailyScreen> {
                                               schedule: schedule,
                                               circles: widget.circles,
                                               dayPartTimes: widget.dayPartTimes,
+                                              simpleMode: widget.simpleMode,
                                               commentFontSize: widget.commentFontSize,
                                               titleFontSize: 16,
                                             ),

@@ -11,6 +11,7 @@ class DailyPlanService {
     required List<PrayerTopic> topics,
     required List<PrayerSchedule> schedules,
     required Map<DayPart, TimeOfDay> dayPartTimes,
+    bool simpleMode = false,
   }) {
     final target = normalizeDate(date);
     final topicsById = {for (final topic in topics) topic.id: topic};
@@ -34,7 +35,21 @@ class DailyPlanService {
       };
       if (!matches) continue;
 
-      for (var i = 0; i < schedule.times.length; i++) {
+      if (simpleMode) {
+        // One checklist entry for the day, whatever times are stored.
+        instances.add(
+          DailyInstance(
+            uniqueId: '${schedule.id}_day',
+            topicId: topic.id,
+            scheduleId: schedule.id,
+            title: topic.title,
+            part: DayPart.specific,
+            effectiveTime: const TimeOfDay(hour: 0, minute: 0),
+            displayTime: '',
+          ),
+        );
+      }
+      for (var i = 0; !simpleMode && i < schedule.times.length; i++) {
         final time = schedule.times[i];
         instances.add(
           DailyInstance(
@@ -75,7 +90,18 @@ class DailyPlanService {
     return instances;
   }
 
-  Map<String, List<DailyInstance>> groupInstances(List<DailyInstance> instances) {
+  Map<String, List<DailyInstance>> groupInstances(List<DailyInstance> instances,
+      {bool simpleMode = false}) {
+    if (simpleMode) {
+      // Day entries first (alphabetical), then timed events by time.
+      final day = instances.where((i) => i.displayTime.isEmpty).toList()
+        ..sort((a, b) => a.title.compareTo(b.title));
+      final events = instances.where((i) => i.displayTime.isNotEmpty).toList();
+      return {
+        if (day.isNotEmpty) '': day,
+        for (final event in events) event.displayTime: [event],
+      };
+    }
     final groups = <String, List<DailyInstance>>{};
     for (final instance in instances) {
       final timeText = formatTimeOfDay(instance.effectiveTime);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/repositories.dart';
 import '../models/day_part.dart';
+import '../models/schedule_mode.dart';
 import '../theme/app_text.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ThemeMode _themeMode = ThemeMode.system;
   Map<DayPart, TimeOfDay> _dayPartTimes = Map.from(defaultDayPartTimes);
   DayPart _defaultDayPart = DayPart.morning;
+  ScheduleMode _scheduleMode = ScheduleMode.timed;
   bool _notifications = false;
   bool _loaded = false;
 
@@ -35,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       recencyThresholdHours: _recency,
       themeMode: _themeMode.name,
       defaultDayPart: _defaultDayPart.name,
+      scheduleMode: _scheduleMode.name,
     );
   }
 
@@ -65,6 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             );
             _dayPartTimes = dayPartTimesFrom(data);
             _defaultDayPart = defaultDayPartFrom(data);
+            _scheduleMode = scheduleModeFrom(data) ?? ScheduleMode.timed;
             _notifications = data['notificationsEnabled'] as bool? ?? false;
             _loaded = true;
           }
@@ -167,6 +171,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 32),
+                const Text('Scheduling Mode',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<ScheduleMode>(
+                  value: _scheduleMode,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  ),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _scheduleMode = value);
+                      _save();
+                    }
+                  },
+                  items: ScheduleMode.values
+                      .map((mode) =>
+                          DropdownMenuItem(value: mode, child: Text(mode.label)))
+                      .toList(),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Simple schedules items on chosen days only. '
+                  'With Times adds up to three prayer times a day. '
+                  'Your stored times are kept if you switch back.',
+                  style: TextStyle(fontSize: 14, color: Colors.blueGrey),
+                ),
+                if (_scheduleMode == ScheduleMode.timed) ...[
+                const SizedBox(height: 32),
                 const Text('Prayer Times', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 12),
                 for (final part in [DayPart.morning, DayPart.midday, DayPart.evening, DayPart.night])
@@ -222,6 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _save();
                   },
                 ),
+                ],
                 ],
               ),
             ),

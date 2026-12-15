@@ -215,8 +215,9 @@ class _HelpScreenState extends State<HelpScreen> {
             _divider(),
             _section(
               2,
-              'Daily Prayers shows the items scheduled for the day, '
-              'grouped by prayer time. The date strip near the top '
+              'Daily Prayers shows the items scheduled for the day. '
+              'With prayer times set they are grouped by prayer '
+              'time; in Simple mode they are one checklist. The date strip near the top '
               'lets you look at other days; each date shows how '
               'many of that day\'s items you have checked off.\n'
               'Tap the circle beside an item to check it off as '
@@ -240,10 +241,10 @@ class _HelpScreenState extends State<HelpScreen> {
               'a title. It may be saved without a schedule: leave '
               'the schedule days empty and it appears in My Items '
               'marked "Not scheduled" until you open it and give '
-              'it days and times. It will not appear in Daily '
-              'Prayers while it is not scheduled. Choosing the '
-              'first schedule day fills in your Default Prayer '
-              'Time from Settings.\n'
+              'it schedule days. It will not appear in Daily '
+              'Prayers while it is not scheduled. With prayer '
+              'times set, choosing the first schedule day fills '
+              'in your Default Prayer Time from Settings.\n'
               'For a quick capture, long-press the PrayAndShare '
               'icon on your home screen and tap Add Prayer Item: '
               'enter a title and an optional note, and the item '
@@ -257,16 +258,25 @@ class _HelpScreenState extends State<HelpScreen> {
               4,
               'Schedule Days chooses which days of the week the '
               'item appears. Set All and Clear All are shortcuts. '
+              'In Simple mode a new item starts with every day '
+              'set; clear days you do not want, or Clear All to '
+              'leave it not scheduled. '
               'Date Range limits the item to a span of dates; '
-              'either end can be left open. Daily Prayer Times '
-              'holds up to three times a day, chosen by part of '
-              'day — Morning, Midday, Evening, Night — or a '
-              'specific clock time. The parts of day use the times '
-              'you set in Settings, so your whole list follows '
-              'your own rhythm.\n'
-              'Event Prayer is for a one-time occasion: set its '
-              'date and time, and the item is scheduled for that '
-              'moment instead of a repeating pattern.',
+              'either end can be left open.\n'
+              'When you first launch PrayAndShare you choose a '
+              'Scheduling Mode, and you can change it in Settings: '
+              'Simple schedules items on chosen days only, while '
+              'With Times adds Daily Prayer Times — up to '
+              'three times a day, chosen by part of day (Morning, '
+              'Midday, Evening, Night) or a specific clock time. '
+              'The parts of day use the times you set in Settings, '
+              'so your whole list follows your own rhythm. Your '
+              'stored times are kept if you switch modes.\n'
+              'Event Prayer is for a one-time occasion in either '
+              'mode: set its date and time, and the item is '
+              'scheduled for that moment instead of a repeating '
+              'pattern. The time is shown in each person\'s own '
+              'time zone.',
             ),
             _divider(),
             _section(

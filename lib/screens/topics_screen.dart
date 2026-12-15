@@ -20,6 +20,7 @@ class ItemsScreen extends StatefulWidget {
     required this.circles,
     required this.dayPartTimes,
     this.defaultDayPart = DayPart.morning,
+    this.simpleMode = false,
     required this.recencyThresholdHours,
     required this.commentFontSize,
   });
@@ -32,6 +33,7 @@ class ItemsScreen extends StatefulWidget {
   final List<PrayerCircle> circles;
   final Map<DayPart, TimeOfDay> dayPartTimes;
   final DayPart defaultDayPart;
+  final bool simpleMode;
   final int recencyThresholdHours;
   final double commentFontSize;
 
@@ -95,6 +97,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
           circles: widget.circles,
           dayPartTimes: widget.dayPartTimes,
           defaultDayPart: widget.defaultDayPart,
+          simpleMode: widget.simpleMode,
           commentFontSize: widget.commentFontSize,
         ),
       ),
@@ -564,7 +567,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
                                           Text(
                                             isUnscheduled
                                           ? 'Not scheduled'
-                                          : '${_formatDaysDisplay(schedule!.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
+                                          : widget.simpleMode || schedule!.times.isEmpty
+                                              ? _formatDaysDisplay(schedule!.specificWeekDays)
+                                              : '${_formatDaysDisplay(schedule!.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
                                       style: TextStyle(
                                         fontSize: 12,
                                         height: 1.0,

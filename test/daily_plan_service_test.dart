@@ -55,4 +55,40 @@ void main() {
     expect(instances, hasLength(1));
     expect(instances.single.effectiveTime, const TimeOfDay(hour: 6, minute: 30));
   });
+
+  test('simple mode gives one entry per day regardless of stored times', () {
+    final service = DailyPlanService();
+    final topic = PrayerTopic(
+      id: 't1',
+      ownerId: 'me',
+      origAuthorName: 'Me',
+      title: 'Simple request',
+    );
+    final schedule = PrayerSchedule(
+      id: 's1',
+      topicId: 't1',
+      userId: 'me',
+      times: const [
+        TopicTime(part: DayPart.morning),
+        TopicTime(part: DayPart.evening),
+      ],
+      recurrenceType: RecurrenceType.specificDays,
+      specificWeekDays: const [3],
+      startDate: DateTime(2026, 12, 1),
+    );
+
+    // 2026-12-02 is a Wednesday (weekday 3).
+    final instances = service.instancesForDate(
+      date: DateTime(2026, 12, 2),
+      topics: [topic],
+      schedules: [schedule],
+      dayPartTimes: defaultDayPartTimes,
+      simpleMode: true,
+    );
+
+    expect(instances, hasLength(1));
+    expect(instances.single.displayTime, isEmpty);
+    final groups = service.groupInstances(instances, simpleMode: true);
+    expect(groups.keys, ['']);
+  });
 }

@@ -186,7 +186,6 @@ class TopicRepository {
     return _db
         .collection(FirestorePaths.notes(topicId))
         .where('isPrivate', isEqualTo: false)
-        .orderBy('createdAt')
         .snapshots();
   }
 
@@ -198,7 +197,6 @@ class TopicRepository {
         .collection(FirestorePaths.notes(topicId))
         .where('authorId', isEqualTo: uid)
         .where('isPrivate', isEqualTo: true)
-        .orderBy('createdAt')
         .snapshots();
   }
 
@@ -698,6 +696,7 @@ class ProfileRepository {
     required int recencyThresholdHours,
     required String themeMode,
     required String defaultDayPart,
+    required String scheduleMode,
   }) {
     return _db.collection(FirestorePaths.users).doc(uid).set({
       'dayPartTimes': dayPartTimes,
@@ -706,6 +705,14 @@ class ProfileRepository {
       'recencyThresholdHours': recencyThresholdHours,
       'themeMode': themeMode,
       'defaultDayPart': defaultDayPart,
+      'scheduleMode': scheduleMode,
+      'modifiedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> saveScheduleMode(String uid, String scheduleMode) {
+    return _db.collection(FirestorePaths.users).doc(uid).set({
+      'scheduleMode': scheduleMode,
       'modifiedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
