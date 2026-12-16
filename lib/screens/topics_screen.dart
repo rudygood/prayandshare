@@ -69,6 +69,17 @@ class _ItemsScreenState extends State<ItemsScreen> {
     return buffer.toString();
   }
 
+  String _scheduleLine(PrayerSchedule schedule, PrayerTopic topic) {
+    final event = topic.eventDateTime ?? schedule.eventDateTime;
+    final days = _formatDaysDisplay(schedule.specificWeekDays);
+    if (event != null) {
+      final local = event.toLocal();
+      return 'Event ${formatShortDate(local)} ${formatClock(local)} ${local.timeZoneName}';
+    }
+    if (widget.simpleMode || schedule.times.isEmpty) return days;
+    return '$days (${schedule.times.map((t) => t.label).join(', ')})';
+  }
+
   String? _circleName(PrayerTopic topic) {
     if (topic.circleId == null) return null;
     return widget.circles.where((c) => c.id == topic.circleId).map((c) => c.name).firstOrNull ?? 'Unknown';
@@ -98,6 +109,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
           dayPartTimes: widget.dayPartTimes,
           defaultDayPart: widget.defaultDayPart,
           simpleMode: widget.simpleMode,
+          recencyThresholdHours: widget.recencyThresholdHours,
           commentFontSize: widget.commentFontSize,
         ),
       ),
@@ -567,9 +579,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                                           Text(
                                             isUnscheduled
                                           ? 'Not scheduled'
-                                          : widget.simpleMode || schedule!.times.isEmpty
-                                              ? _formatDaysDisplay(schedule!.specificWeekDays)
-                                              : '${_formatDaysDisplay(schedule!.specificWeekDays)} (${schedule.times.map((t) => t.label).join(', ')})',
+                                          : _scheduleLine(schedule!, topic),
                                       style: TextStyle(
                                         fontSize: 12,
                                         height: 1.0,

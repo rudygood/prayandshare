@@ -9,6 +9,7 @@ import '../models/day_part.dart';
 import '../models/prayer_models.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import '../widgets/brace_highlight.dart';
 import '../utils/time_utils.dart';
 
 class TopicDetailScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class TopicDetailScreen extends StatefulWidget {
     this.dayPartTimes = defaultDayPartTimes,
     this.defaultDayPart = DayPart.morning,
     this.simpleMode = false,
+    this.recencyThresholdHours = 48,
     this.commentFontSize = 16,
     this.titleFontSize = 17,
   });
@@ -45,6 +47,7 @@ class TopicDetailScreen extends StatefulWidget {
 
   /// Schedule by day only: no prayer-time slots are shown or required.
   final bool simpleMode;
+  final int recencyThresholdHours;
   final double commentFontSize;
 
   /// Item-title size on the notes screen, matched to the card the
@@ -66,6 +69,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
   DateTime? _endDate;
   DateTime? _eventDateTime;
   bool _isDirty = false;
+  String? _revealedNoteId;
   bool _isSaving = false;
 
   bool get _isNew => widget.topic == null;
@@ -695,7 +699,13 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         },
       );
     } finally {
-      textController.dispose();
+      // The sheet's exit animation still has the TextField in the
+      // tree after the future completes; disposing the controller
+      // immediately trips a framework assertion (_dependents.isEmpty),
+      // seen when dragging the keyboard down. Let the animation finish.
+      Future<void>.delayed(const Duration(milliseconds: 400), () {
+        textController.dispose();
+      });
     }
   }
 
@@ -893,6 +903,36 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     );
   }
 
+  Future<void> _confirmDeleteNote(TopicNote note) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete Note?'),
+          content: const Text('This note will be permanently deleted.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('CANCEL'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('DELETE', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true) return;
+    setState(() => _revealedNoteId = null);
+    try {
+      await NoteRepository(FirebaseFirestore.instance)
+          .deleteNote(widget.topic!.id, note.id);
+    } catch (_) {
+      if (mounted) await _showSaveError('Could not delete the note.');
+    }
+  }
+
   Widget _noteCard(TopicNote note) {
     final mine = note.authorId == widget.uid;
     final author = resolveAuthorName(
@@ -901,32 +941,130 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       names: widget.names,
       origStamp: note.origAuthorName,
     );
-    return Card(
-      margin: const EdgeInsets.only(bottom: 6),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        minVerticalPadding: 6,
-        title: Text(note.text, style: TextStyle(fontSize: widget.commentFontSize)),
-        subtitle: Text(
-          '${note.isPrivate ? 'Private' : 'Shared'} • $author • ${note.createdAt == null ? '' : formatAbbreviatedAge(note.createdAt!)}',
-        ),
-        trailing: mine
-            ? PopupMenuButton<String>(
-                onSelected: (value) async {
-                  if (value == 'edit') {
-                    await _showNoteDialog(note);
-                  } else if (value == 'delete') {
-                    await NoteRepository(
-                      FirebaseFirestore.instance,
-                    ).deleteNote(widget.topic!.id, note.id);
-                  }
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(value: 'delete', child: Text('Delete')),
-                ],
-              )
-            : null,
+    final stamp = note.modifiedAt ?? note.createdAt;
+    final recent = stamp != null &&
+        isRecent(stamp, windowHours: widget.recencyThresholdHours);
+    final revealed = _revealedNoteId == note.id;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return ClipRect(
+            child: Stack(
+              children: [
+                if (mine)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 56,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: IconButton(
+                        tooltip: 'Delete note',
+                        icon: const Icon(Icons.delete, color: Colors.red, size: 24),
+                        onPressed: () => _confirmDeleteNote(note),
+                      ),
+                    ),
+                  ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  transform: Matrix4.translationValues(
+                      revealed ? -56 : 0, 0, 0),
+                  child: GestureDetector(
+                    onHorizontalDragEnd: mine
+                        ? (details) {
+                            final velocity = details.primaryVelocity ?? 0;
+                            setState(() {
+                              if (velocity < -200) {
+                                _revealedNoteId = note.id;
+                              } else if (velocity > 200) {
+                                _revealedNoteId = null;
+                              }
+                            });
+                          }
+                        : null,
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Stack(
+                        children: [
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: 32,
+                            child: BraceHighlight(
+                              color: recent
+                                  ? AppColors.recent
+                                  : AppColors.brand,
+                              wrapWidth: 8,
+                            ),
+                          ),
+                          InkWell(
+                            onTap: mine ? () => _showNoteDialog(note) : null,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 6, 36, 6),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(note.text,
+                                      style: TextStyle(
+                                          fontSize: widget.commentFontSize)),
+                                  Text(
+                                    '${note.isPrivate ? 'Private' : 'Shared'} • $author'
+                                    '${stamp == null ? '' : ' • ${formatAbbreviatedAge(stamp)}'}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.0,
+                                      color: Colors.grey.shade900,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (mine)
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              bottom: 0,
+                              child: Center(
+                                child: InkWell(
+                                  onTap: () => setState(() =>
+                                      _revealedNoteId =
+                                          revealed ? null : note.id),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.withValues(alpha: 0.25),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      revealed
+                                          ? Icons.chevron_right
+                                          : Icons.chevron_left,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

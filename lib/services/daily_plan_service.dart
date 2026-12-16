@@ -33,9 +33,11 @@ class DailyPlanService {
         RecurrenceType.everyOtherDay => target.difference(start).inDays % 2 == 0,
         RecurrenceType.specificDays => schedule.specificWeekDays.contains(target.weekday),
       };
-      if (!matches) continue;
-
-      if (simpleMode) {
+      // Event Prayer replaces the weekday pattern: an event item
+      // appears on its date only, even if days were left set (Simple
+      // mode defaults all days on a new item).
+      final eventTime = topic.eventDateTime ?? schedule.eventDateTime;
+      if (matches && simpleMode && eventTime == null) {
         // One checklist entry for the day, whatever times are stored.
         instances.add(
           DailyInstance(
@@ -49,7 +51,7 @@ class DailyPlanService {
           ),
         );
       }
-      for (var i = 0; !simpleMode && i < schedule.times.length; i++) {
+      for (var i = 0; matches && !simpleMode && eventTime == null && i < schedule.times.length; i++) {
         final time = schedule.times[i];
         instances.add(
           DailyInstance(
@@ -64,7 +66,6 @@ class DailyPlanService {
         );
       }
 
-      final eventTime = topic.eventDateTime ?? schedule.eventDateTime;
       if (eventTime != null && normalizeDate(eventTime.toLocal()) == target) {
         final local = eventTime.toLocal();
         final time = TimeOfDay.fromDateTime(local);
@@ -76,7 +77,7 @@ class DailyPlanService {
             title: topic.title,
             part: DayPart.specific,
             effectiveTime: time,
-            displayTime: formatTimeOfDay(time),
+            displayTime: '${formatTimeOfDay(time)} ${local.timeZoneName}',
           ),
         );
       }
@@ -105,8 +106,9 @@ class DailyPlanService {
     final groups = <String, List<DailyInstance>>{};
     for (final instance in instances) {
       final timeText = formatTimeOfDay(instance.effectiveTime);
+      // Event headings carry the viewer's time zone (in displayTime).
       final key = instance.part == DayPart.specific
-          ? timeText
+          ? instance.displayTime
           : '${instance.part.label.toUpperCase()} ($timeText)';
       groups.putIfAbsent(key, () => []).add(instance);
     }

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/repositories.dart';
 import '../models/prayer_models.dart';
@@ -38,6 +39,37 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
   }
 
   CircleRepository get _repo => CircleRepository(FirebaseFirestore.instance);
+
+  /// Open the user's mail app with the invitation ready to send.
+  /// PrayAndShare has no mail server of its own, so the invitation
+  /// goes from the inviter's own email — which also means it arrives
+  /// from a person the recipient knows.
+  Future<void> _emailInvite(String email, String code) async {
+    final subject = 'Join my PrayAndShare prayer circle';
+    final body = 'Hello,\n\n'
+        '${widget.authorName} has invited you to join the '
+        '"${widget.circle.name}" prayer circle on PrayAndShare.\n\n'
+        'Your invitation code is: $code\n\n'
+        'To join: install PrayAndShare, sign in with this email '
+        'address ($email), tap the people button on Prayer Circles, '
+        'and enter the code. The code works once and expires in '
+        '10 days.\n';
+    // Encode manually: Uri queryParameters encodes spaces as '+',
+    // which some mail apps show literally in the message.
+    final uri = Uri.parse(
+      'mailto:$email'
+      '?subject=${Uri.encodeComponent(subject)}'
+      '&body=${Uri.encodeComponent(body)}',
+    );
+    final launched = await launchUrl(uri);
+    if (!launched && mounted) {
+      await _showError(
+        'Could Not Open Mail',
+        StateError(
+            'No mail app could be opened. Copy the code and send it yourself.'),
+      );
+    }
+  }
 
   Future<void> _showError(String title, Object error) async {
     final detail = error is FirebaseException
@@ -204,10 +236,13 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                ElevatedButton(
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
                   onPressed: _creatingInvite ? null : _createInvite,
                   child: Text(
                     _creatingInvite ? 'Creating...' : 'Create Invite Code',
+                  ),
                   ),
                 ),
                 if (_lastCode != null) ...[
@@ -247,9 +282,19 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                     ],
                   ),
                   const Text(
-                    'Send this code to that person yourself, '
-                    'for example by text or email.',
+                    'Tap Email Invitation to send this code from '
+                    'your own mail app, or copy it and send it '
+                    'yourself, for example by text.',
                     style: TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _emailInvite(_lastCodeEmail!, _lastCode!),
+                      icon: const Icon(Icons.email),
+                      label: const Text('Email Invitation'),
+                    ),
                   ),
                 ],
               ],
@@ -317,7 +362,16 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                       'Code ${invite.code} • ${_expiryLabel(invite)}',
                       style: const TextStyle(fontSize: 12),
                     ),
-                    trailing: IconButton(
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Email invitation',
+                          icon: const Icon(Icons.email),
+                          onPressed: () =>
+                              _emailInvite(invite.emailLower, invite.code),
+                        ),
+                        IconButton(
                       tooltip: 'Revoke invite',
                       icon: const Icon(
                         Icons.cancel_outlined,
@@ -355,6 +409,8 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                           await _showError('Could Not Revoke Invite', e);
                         }
                       },
+                        ),
+                      ],
                     ),
                   ),
                 ),

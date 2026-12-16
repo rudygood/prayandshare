@@ -145,7 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 32),
-                const Text('App Theme Mode', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text('Dark / Light Mode', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
@@ -167,6 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: SegmentedButton.styleFrom(
                       selectedBackgroundColor: theme.colorScheme.primary,
                       selectedForegroundColor: Colors.white,
+                      textStyle: const TextStyle(fontSize: 13),
                     ),
                   ),
                 ),
@@ -197,7 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'Simple schedules items on chosen days only. '
-                  'With Times adds up to three prayer times a day. '
+                  'Time adds up to three prayer times a day. '
                   'Your stored times are kept if you switch back.',
                   style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                 ),

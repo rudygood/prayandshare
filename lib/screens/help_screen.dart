@@ -266,7 +266,7 @@ class _HelpScreenState extends State<HelpScreen> {
               'When you first launch PrayAndShare you choose a '
               'Scheduling Mode, and you can change it in Settings: '
               'Simple schedules items on chosen days only, while '
-              'With Times adds Daily Prayer Times — up to '
+              'Time adds Daily Prayer Times — up to '
               'three times a day, chosen by part of day (Morning, '
               'Midday, Evening, Night) or a specific clock time. '
               'The parts of day use the times you set in Settings, '
@@ -306,8 +306,9 @@ class _HelpScreenState extends State<HelpScreen> {
               'Shared, seen by the circle. A new note starts out '
               'Private; sharing a note is always a deliberate '
               'choice. Notes on a private item are always private. '
-              'You can edit or delete your own notes from the menu '
-              'on each note.',
+              'Tap your own note to edit it. Swipe it left, or '
+              'tap the arrow at its right edge, to reveal the '
+              'delete icon.',
             ),
             _divider(),
             _section(
@@ -329,8 +330,9 @@ class _HelpScreenState extends State<HelpScreen> {
               'Invitations are tied to one email address. On the '
               'circle page, the owner and admins tap Invitations, '
               'enter the person\'s email, and create an invite '
-              'code. You send the code to that person yourself, '
-              'for example by text or email. The code works once '
+              'code. Tap Email Invitation to send it from your '
+              'own mail app, or copy the code and send it '
+              'yourself, for example by text. The code works once '
               'and expires in 10 days, and it only works for the '
               'person signed in to PrayAndShare with that verified '
               'email — so if they already have PrayAndShare, use '

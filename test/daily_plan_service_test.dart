@@ -91,4 +91,34 @@ void main() {
     final groups = service.groupInstances(instances, simpleMode: true);
     expect(groups.keys, ['']);
   });
+
+  test('event-only item appears on its date with no schedule days', () {
+    final service = DailyPlanService();
+    final topic = PrayerTopic(
+      id: 'ev1',
+      ownerId: 'me',
+      origAuthorName: 'Me',
+      title: 'Surgery',
+      eventDateTime: DateTime(2026, 12, 20, 9),
+    );
+    final schedule = PrayerSchedule(
+      id: 'evs1',
+      topicId: 'ev1',
+      userId: 'me',
+      times: const [],
+      recurrenceType: RecurrenceType.specificDays,
+      specificWeekDays: const [],
+      startDate: DateTime(2026, 12, 1),
+      eventDateTime: DateTime(2026, 12, 20, 9),
+    );
+    final instances = service.instancesForDate(
+      date: DateTime(2026, 12, 20),
+      topics: [topic],
+      schedules: [schedule],
+      dayPartTimes: defaultDayPartTimes,
+      simpleMode: true,
+    );
+    expect(instances, hasLength(1));
+    expect(instances.single.displayTime, isNotEmpty);
+  });
 }
