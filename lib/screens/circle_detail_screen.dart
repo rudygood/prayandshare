@@ -205,7 +205,8 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                             ),
                           ),
                         ),
-                        _memberActions(circle, memberId, isOwner, canManage),
+                        _memberActions(circle, memberId, isOwner, canManage) ??
+                            const SizedBox.shrink(),
                       ],
                     ),
                   ),

@@ -26,6 +26,7 @@ class _HelpScreenState extends State<HelpScreen> {
 
   static const List<String> _sectionTitles = [
     'WHAT IS PRAYANDSHARE?',
+    'MODES - SIMPLE OR WITH TIME',
     'MAIN PAGE - FOUR TABS',
     'DAILY PRAYERS',
     'ADDING A PRAYER ITEM',
@@ -57,7 +58,7 @@ class _HelpScreenState extends State<HelpScreen> {
     }
   }
 
-  Widget _section(int index, String body) {
+  Widget _section(int index, String body, {Widget? excerpt}) {
     const prosePad = EdgeInsets.symmetric(horizontal: 6);
     return Container(
       key: _sectionKeys[index],
@@ -91,6 +92,10 @@ class _HelpScreenState extends State<HelpScreen> {
             padding: prosePad,
             child: Text(body, style: const TextStyle(fontSize: 13)),
           ),
+          if (excerpt != null) ...[
+            const SizedBox(height: 8),
+            Padding(padding: prosePad, child: excerpt),
+          ],
         ],
       ),
     );
@@ -187,241 +192,563 @@ class _HelpScreenState extends State<HelpScreen> {
           children: [
             _section(
               0,
-              'PrayAndShare is a prayer list you can use on your own, '
-              'or share with a small prayer circle. It keeps the '
-              'requests you are praying for, the days and times you '
-              'pray for them, and the notes and updates that gather '
-              'around each request as answers come.\n'
-              'Used alone, it is a private prayer list with a daily '
-              'schedule. Used with a circle, members share requests '
-              'with each other, adopt the ones they will pray for, '
-              'and keep each other posted through notes on the '
-              'request itself. There is no general chat: every '
-              'comment stays attached to the prayer request it '
-              'belongs to.',
+              'PrayAndShare is an app for your mobile device that supports your daily private prayer life. If you choose, it can also share prayer items, notes, and updates with a circle of friends. But your personal prayer life is always kept private.\nOnly you will see:\n• your Daily Prayers schedule\n• private Prayer Items you create\n• which shared Prayer Items you adopt\n• notes and updates on your private Prayer Items\n• notes and updates on shared Prayer Items that you mark as private\nThe only things visible to other members of a Prayer Circle are:\n• the Prayer Items you share\n• the notes and updates you specify as shared',
             ),
             _divider(),
             _section(
               1,
-              'The main page has four tabs, shown as icons along '
-              'the bottom. Daily Prayers is your list for the day. '
-              'Prayer Items is where requests are added and managed. '
-              'Prayer Circles is where your circles and their '
-              'members are managed. Menu Items holds your Profile, '
-              'Settings, Help, About, and Logout.\n'
-              'The name of the tab you are on appears at the top of '
-              'the screen, under PrayAndShare.',
+              'PrayAndShare can be used in two scheduling modes: Simple or With Times. You choose the mode when you first launch the app, and you can change it later in Settings. Switching modes keeps your stored times, so nothing is lost if you switch back.\nSimple mode — you schedule Prayer Items for the days of the week you will pray for them.\nWith Times mode — you can also specify up to three times of day to pray, and schedule Prayer Items for those times on the chosen days.',
             ),
             _divider(),
             _section(
               2,
-              'Daily Prayers shows the items scheduled for the day. '
-              'With prayer times set they are grouped by prayer '
-              'time; in Simple mode they are one checklist. The date strip near the top '
-              'lets you look at other days; each date shows how '
-              'many of that day\'s items you have checked off.\n'
-              'Tap the circle beside an item to check it off as '
-              'prayed for. Tap the item itself to open its notes. '
-              'An item with a bright green edge has been updated '
-              'recently; the purple edge marks a shared item. '
-              'Shared items name their circle; private items say '
-              'Private.',
+              'The main page has four tabs, shown as icons along the bottom.\nDaily Prayers is your prayer list for the day.\nPrayer Items is where you add and manage items or requests for prayer.\nPrayer Circles is where you create or join a prayer circle of other PrayAndShare subscribers.\nMenu Items provides access to Profile, Settings, Help, About, and Logout.\nThe name of the tab you are on appears at the top of the screen, under PrayAndShare.',
+            excerpt: const _HeaderTabsMock(),
             ),
             _divider(),
             _section(
               3,
-              'Tap the + button on Prayer Items (or Daily Prayers) '
-              'to open New Prayer Item. Give the item a title, and '
-              'if you wish an initial note with the details. Then '
-              'set its schedule, and finally choose a Circle at the '
-              'bottom if you want to share it. The Circle choice '
-              'starts at None (Private), so nothing is shared '
-              'unless you choose a circle.\n'
-              'Tap the check mark at the top to save. An item needs '
-              'a title. It may be saved without a schedule: leave '
-              'the schedule days empty and it appears in My Items '
-              'marked "Not scheduled" until you open it and give '
-              'it schedule days. It will not appear in Daily '
-              'Prayers while it is not scheduled. With prayer '
-              'times set, choosing the first schedule day fills '
-              'in your Default Prayer Time from Settings.\n'
-              'For a quick capture, long-press the PrayAndShare '
-              'icon on your home screen and tap Add Prayer Item: '
-              'enter a title and an optional note, and the item '
-              'is saved private and not scheduled. While any '
-              'items are not scheduled, Daily Prayers shows the '
-              'praying hands at the top with an amber count; '
-              'tap it to open My Items and schedule them.',
+              'Daily Prayers lists the prayer items scheduled for the day. The scrollable date strip near the top lets you look at the schedule for other days. The colored portion of the box under the day number shows the portion of the day\'s prayer items that have been checked.\nYou indicate you have prayed for an item by tapping the circle beside it. Tap the item itself to view its notes and updates.\nWhen an entry has a bright green marker on its left edge, it has been recently added or updated; what counts as recent is a setting you define. Prayer Items shared with a Prayer Circle list the circle name. Private items say Private.\nIn With Times mode, your daily prayer items are grouped by the times of day you have scheduled. In Simple mode they are one checklist.',
+            excerpt: const _DailyCardMock(),
             ),
             _divider(),
             _section(
               4,
-              'Schedule Days chooses which days of the week the '
-              'item appears. Set All and Clear All are shortcuts. '
-              'In Simple mode a new item starts with every day '
-              'set; clear days you do not want, or Clear All to '
-              'leave it not scheduled. '
-              'Date Range limits the item to a span of dates; '
-              'either end can be left open.\n'
-              'When you first launch PrayAndShare you choose a '
-              'Scheduling Mode, and you can change it in Settings: '
-              'Simple schedules items on chosen days only, while '
-              'With Time adds Daily Prayer Times — up to '
-              'three times a day, chosen by part of day (Morning, '
-              'Midday, Evening, Night) or a specific clock time. '
-              'The parts of day use the times you set in Settings, '
-              'so your whole list follows your own rhythm. Your '
-              'stored times are kept if you switch modes.\n'
-              'Event Prayer is for a one-time occasion in either '
-              'mode: set its date and time, and the item is '
-              'scheduled for that moment instead of a repeating '
-              'pattern. The time is shown in each person\'s own '
-              'time zone.',
+              'Tap the + button in the top right corner of the Prayer Items (or Daily Prayers) screen to open New Prayer Item. Give the item a title and add details in the initial note if you wish.\nEnter the schedule information next. If you do not schedule an item, it will be labeled "Not scheduled" in your Prayer Items list and you can schedule it later. It will not appear in Daily Prayers until it is scheduled.\nFinally, specify whether this is a Private or shared Prayer Item using the Circle selector. Leave it at its default, "None (Private)", to keep the item private, or select a circle to share it.\nTap the check mark at the top of the screen to save.\nFor a quick capture, long-press the PrayAndShare icon on your home screen and tap Add Prayer Item: enter a title and an optional note, and the item is saved private and not scheduled. While any items are not scheduled, Daily Prayers shows praying hands at the top with an amber count; tap it to open My Items and schedule them.',
+            excerpt: const _AddFormMock(),
             ),
             _divider(),
             _section(
               5,
-              'Prayer Items has three lists. My Items holds '
-              'everything in your own schedule, private and '
-              'adopted. Circle Items holds what your circles have '
-              'shared, grouped into Shared (not yet adopted by '
-              'you) and Adopted (already in your schedule). '
-              'Archived holds items you have put away.\n'
-              'Swipe a card to the left, or tap the arrow at its '
-              'right edge, to reveal its actions: notes and '
-              'archive on active items, delete and unarchive on '
-              'archived ones. Tapping a card in My Items opens it '
-              'for editing; tapping a Circle Items card opens its '
-              'notes, or the adoption form if you have not adopted '
-              'it yet. The magnifying glass searches titles, '
-              'authors, and circles.',
+              'Event Prayer is the first scheduling option. It synchronizes a prayer with the date and time of a specific event, such as a surgery. If an Event Prayer is shared, its time is automatically adjusted for users in other time zones, and the time zone is shown. No other scheduling information should be added to an Event Prayer.\nSchedule Days chooses which days of the week the item appears in your schedule. Set All and Clear All are shortcuts for setting or clearing all days. In Simple mode a new item starts with every day set; clear the days you do not want, or Clear All to leave it not scheduled.\nUse the optional Date Range to limit the dates an item will appear in your schedule. Either date can be left blank and will be interpreted as "now" and "unending".\nIn With Times mode, Daily Prayer Times lets you specify up to three times a day for the Prayer Item to appear in your Daily Prayers schedule. You may choose times by part of day — Morning, Midday, Evening, Night — or a specific clock time. The parts of day use the times you set in Settings, so your list follows the rhythm you choose. Choosing the first schedule day fills in your Default Prayer Time from Settings.',
+            excerpt: const _ScheduleMock(),
             ),
             _divider(),
             _section(
               6,
-              'Every item carries its own notes. Tap an item in '
-              'Daily Prayers, or the notes action on its card, to '
-              'open Notes & Updates. The + button adds a note.\n'
-              'Each note is either Private, seen only by you, or '
-              'Shared, seen by the circle. A new note starts out '
-              'Private; sharing a note is always a deliberate '
-              'choice. Notes on a private item are always private. '
-              'Tap your own note to edit it. Swipe it left, or '
-              'tap the arrow at its right edge, to reveal the '
-              'delete icon.',
+              'Prayer Items has three lists.\nMy Items lists all the items you have added or adopted. Items added without a schedule are labeled "Not scheduled".\nCircle Items lists what you or other Prayer Circle members have shared, grouped into Shared (not yet adopted by you) and Adopted (already in your schedule).\nArchived lists items you marked as archived because they are no longer active Prayer Items.\nActions are initiated in two ways. A primary action is performed by tapping on the text of an entry. Each item also has two secondary actions, reached by swiping the item left or tapping the "<" icon at the right of the entry.\nMy Items — the primary action is Edit the Item; the secondary actions are Notes & Updates and Archive.\nCircle Items — tapping a Shared item opens Adopt the Item; tapping an Adopted item opens its Notes & Updates. The secondary actions are Notes & Updates and Archive.\nArchived — there is no primary action. The secondary actions are Delete and Unarchive.\nThe magnifying glass searches titles, authors, and circles.',
+            excerpt: const _ItemSwipeMock(),
             ),
             _divider(),
             _section(
               7,
-              'A prayer circle is a small group who share requests '
-              'with each other. Tap the + button on Prayer Circles '
-              'to create one; you may create up to three circles, '
-              'and you may join circles others create.\n'
-              'Tapping a circle opens its page: the members, each '
-              'shown as Owner, Admin, or Member. The owner can '
-              'make or remove admins, remove members, and delete '
-              'the circle. Admins help run membership, including '
-              'invitations. Any member except the owner can leave. '
-              'Only members can see what is shared with a circle.',
+              'Every Prayer Item carries its own Notes & Updates. Depending on the list, you reach them by tapping an entry or by swiping an entry and tapping the notes icon.\nThe notes are displayed in a list on their own screen. Each entry has a row of metadata showing Private or Shared, the author\'s name, and when it was added.\nAdd a new Note or Update with the + button at the top of the screen. A new note defaults to Private unless you choose Shared. Shared notes are visible to the Prayer Circle; Private notes are only visible to you. Notes on a private item are always private.\nYou may edit a note you added by tapping on its text. You may also delete a note you added: tap the "<" or swipe left on the note, then tap the trash can.',
+            excerpt: const _NoteCardMock(),
             ),
             _divider(),
             _section(
               8,
-              'Invitations are tied to one email address. On the '
-              'circle page, the owner and admins tap Invitations, '
-              'enter the person\'s email, and create an invite '
-              'code. Tap Email Invitation to send it from your '
-              'own mail app, or copy the code and send it '
-              'yourself, for example by text. The code works once '
-              'and expires in 10 days, and it only works for the '
-              'person signed in to PrayAndShare with that verified '
-              'email — so if they already have PrayAndShare, use '
-              'their sign-in email. A new user can enter the code '
-              'during first launch, right after choosing a '
-              'Scheduling Mode. Pending invitations can be '
-              'reviewed and revoked on the Pending tab.\n'
-              'To join, tap the people button on Prayer Circles '
-              'and enter the code from your invitation. The app '
-              'names the circle you joined, and its shared items '
-              'then appear under Circle Items.',
+              'A prayer circle is a group of PrayAndShare users who have been invited to share Prayer Items and their Notes & Updates. You may create a Prayer Circle and invite people to join, or join a Prayer Circle if invited. You may create up to three Prayer Circles, and you may join as many as you wish.\nTap the + button at the top of the Prayer Circles screen to create a new circle. Give your circle a unique name so it cannot be easily confused with other circles.\nIf you are invited to join a circle, you will receive a code that permits you to join. The people+ icon at the top of the Prayer Circles screen lets you enter your code and join. Users who install PrayAndShare to join a circle can enter their code during the first launch of the app. The Prayer Circles screen lists all the circles you have created and joined.\nTapping a Prayer Circle entry opens the Prayer Circle screen, which lists its members as Owner, Admin, or Member. The Owner (creator) can designate a Member as an Admin, remove Admin status, remove members, and delete the circle. Admins can invite people to become members and can remove members. Any member except the Owner can leave the circle; tapping your own name in the members list offers Leave Circle, or Delete Circle if you are the Owner. Only members can see what is shared with a circle.',
+            excerpt: const Column(children: [_CirclesMock(), SizedBox(height: 8), _MembersMock()]),
             ),
             _divider(),
             _section(
               9,
-              'A shared item enters your schedule only when you '
-              'adopt it. In Circle Items, tap a Shared item to '
-              'open Adopt Item, set your own days and prayer '
-              'times, and save. The author\'s suggested time is '
-              'shown as a suggestion, translated to your prayer '
-              'times; your schedule is always your own.\n'
-              'Adoption does not copy the item. There is one item '
-              'with one list of notes, so updates reach everyone '
-              'praying for it. Your personalization lives in your '
-              'schedule and your private notes.',
+              'If you are an Admin or the Owner, you will have an Invitations button on the Prayer Circle screen. Tapping it opens the Invitations screen, with two tabs: Invite and Pending. The invite process is described on the Invite tab, and invitations can be sent from there using the invitee\'s email. The Pending tab lists invitations that are still pending; an Admin or Owner can revoke an invitation or resend the invitation email.\nAn invitation is tied to a single email address. The person must sign in to PrayAndShare with that verified email, and the special code in the invitation lets that person — and only that person — join the circle. The code works once and expires in 10 days.',
+            excerpt: const _InvitationsMock(),
             ),
             _divider(),
             _section(
               10,
-              'The Circle dropdown at the bottom of Edit Prayer '
-              'Item controls sharing. Choosing None (Private) '
-              'makes a shared item private: members immediately '
-              'lose access, and anyone who adopted it no longer '
-              'sees it in their schedule. Nothing is deleted — '
-              'their schedules and the notes are kept, and sharing '
-              'it with the same circle again restores their '
-              'access. The app explains the impact and asks you '
-              'to confirm before any sharing change saves.\n'
-              'Once an item has been adopted, it can go private '
-              'and return to its original circle, but it cannot '
-              'move to a different circle. That protects the '
-              'adopters and the members whose shared notes are on '
-              'the item. Before anyone adopts, you can correct a '
-              'wrong circle freely.',
+              'Any member can create Shared Prayer Items, which appear in the Circle Items list. You may adopt a Shared Prayer Item into your Daily Prayers schedule, or archive it. When you adopt, you give it a schedule in the same manner as your private Prayer Items. The author\'s suggested time is shown as a suggestion, translated to your own prayer times; your schedule is always your own.\nNo one can see what you do with Shared Prayer Items. The only way other circle members will know you adopted an item is if you tell them, or if you share a Note or Update on it. Adoption does not copy the item: there is one item with one list of notes, so updates reach everyone praying for it.',
             ),
             _divider(),
             _section(
               11,
-              'Archiving puts an item away without deleting it. '
-              'Archived items leave Daily Prayers and My Items '
-              'and wait under Archived, where they can be '
-              'unarchived. Archiving a shared item you have not '
-              'adopted also removes it from your Circle Items '
-              'list; unarchiving returns it there.\n'
-              'Delete is permanent. An item you created can be '
-              'deleted only when nobody has adopted it, so '
-              'deleting can never pull a request out from under '
-              'people praying for it.',
+              'The Circle dropdown at the bottom of Add or Edit Prayer Item controls sharing. Switching a Prayer Item to None (Private) immediately removes it and its Notes & Updates from the view of members who adopted it, and it disappears from their Daily Prayers. Nothing is deleted — their schedules and the notes are kept, and sharing it with the same circle again restores their access. The app explains the impact and asks you to confirm before any sharing change is saved.\nOnce an item has been adopted, it can go private and return to its original circle, but it cannot move to a different circle. That protects the adopters and the members whose shared notes are on the item. You can correct a wrongly selected circle if you do it before anyone adopts the item.',
             ),
             _divider(),
             _section(
               12,
-              'Settings, under Menu Items, tailors PrayAndShare '
-              'to you. Message Text Size sets the size of note '
-              'text. Recency Threshold sets how long an updated '
-              'item keeps its bright green edge. App Theme Mode '
-              'chooses Light, Dark, or System.\n'
-              'Prayer Times sets the clock time for each part of '
-              'day — Morning, Midday, Evening, and Night. Items '
-              'scheduled by part of day follow these times, and '
-              'suggested times from other members are translated '
-              'through them. Profile, also under Menu Items, '
-              'holds your display name, which is how other '
-              'members see you.',
+              'Archiving a Prayer Item removes it from the active lists and adds it to the Archived list. You would normally archive entries when you are done using them in your active prayer list. Archiving is safer than deleting because you can always unarchive an entry and return it to the active lists. Archiving a shared item you have not adopted also removes it from your Circle Items list; unarchiving returns it there. Archiving removes inactive items that become clutter without permanently deleting them.\nDelete is permanent, whether from the Archived list or from Edit Prayer Item. An item you created can be deleted only when nobody has adopted it, so deleting can never pull a request out from under people praying for it.',
             ),
             _divider(),
             _section(
               13,
-              'If something goes wrong, note what you were doing '
-              'and the version shown on the About screen under '
-              'Menu Items. That version identifies exactly which '
-              'build you are running, which is the first thing '
-              'support will ask for.',
+              'Settings, under Menu Items, tailors PrayAndShare to you.\nScheduling Mode chooses Simple (by day) or With Times (by day & time). Your stored times are preserved if you switch to Simple and back.\nMessage Text Size sets the size of note text. Recency Threshold sets how long an updated item keeps its bright green edge. Dark / Light Mode chooses Light, Dark, or System.\nIn With Times mode, Prayer Times sets the clock time for each part of day — Morning, Midday, Evening, and Night. Items scheduled by part of day follow these times, and suggested times from other members are translated through them. Default Prayer Time is the time filled in when you first pick a schedule day for an item.\nProfile, also under Menu Items, holds your display name, which is how other members see you.',
+            excerpt: const _SettingsMock(),
+            ),
+            _divider(),
+            _section(
+              14,
+              'If something goes wrong, note what you were doing and the version shown on the About screen under Menu Items. That version identifies exactly which build you are running, which is the first thing support will ask for.',
             ),
             _divider(),
             const SizedBox(height: 24),
             SizedBox(height: MediaQuery.of(context).size.height),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ---- Help screen excerpts (mocks) ----
+// Drawn excerpts true to the real screens, light-locked on white so
+// they read the same in both modes. Keep them in step with the
+// layouts they picture.
+
+class _MockFrame extends StatelessWidget {
+  const _MockFrame({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: DefaultTextStyle(
+        style: const TextStyle(color: Colors.black87, fontSize: 13),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _MockCard extends StatelessWidget {
+  const _MockCard({required this.child, this.brace = AppColors.brand});
+  final Widget child;
+  final Color brace;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 6,
+              decoration: BoxDecoration(
+                color: brace,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  bottomLeft: Radius.circular(12),
+                ),
+              ),
+            ),
+            Expanded(child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              child: child,
+            )),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderTabsMock extends StatelessWidget {
+  const _HeaderTabsMock();
+  @override
+  Widget build(BuildContext context) {
+    return _MockFrame(
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.brand,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Image.asset('assets/icon/prayandshare_icon.png',
+                    width: 34, height: 34),
+                const SizedBox(width: 8),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('PrayAndShare',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16)),
+                    Text('Daily Prayers',
+                        style: TextStyle(color: Colors.white, fontSize: 13)),
+                  ],
+                ),
+                const Spacer(),
+                const Icon(Icons.add_circle, color: Colors.white),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.brand,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Icon(Icons.checklist, color: Colors.white),
+                Icon(Icons.volunteer_activism, color: Colors.white70),
+                Icon(Icons.groups, color: Colors.white70),
+                Icon(Icons.menu, color: Colors.white70),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyCardMock extends StatelessWidget {
+  const _DailyCardMock();
+  @override
+  Widget build(BuildContext context) {
+    return _MockFrame(
+      child: _MockCard(
+        brace: const Color(0xFF00C853),
+        child: Row(
+          children: [
+            const Icon(Icons.radio_button_unchecked,
+                color: AppColors.brand, size: 28),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Mom — surgery recovery',
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text('Circle: Family', style: TextStyle(fontSize: 12)),
+                  Text('Laura • 2h',
+                      style: TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MockField extends StatelessWidget {
+  const _MockField({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade400),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(value),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddFormMock extends StatelessWidget {
+  const _AddFormMock();
+  @override
+  Widget build(BuildContext context) {
+    return const _MockFrame(
+      child: Column(
+        children: [
+          _MockField(label: 'Item Title', value: 'Mom — surgery recovery'),
+          SizedBox(height: 10),
+          _MockField(label: 'Initial Note / Update', value: 'Surgery Tuesday 9 AM'),
+          SizedBox(height: 10),
+          _MockField(label: 'Circle', value: 'None (Private)  ▾'),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScheduleMock extends StatelessWidget {
+  const _ScheduleMock();
+  @override
+  Widget build(BuildContext context) {
+    const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    return _MockFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Text('Schedule Days',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Spacer(),
+              Text('Set All  |  Clear All', style: TextStyle(fontSize: 13)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (var i = 0; i < days.length; i++) ...[
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == 0 || i == 6
+                          ? Colors.grey.shade200
+                          : AppColors.brand,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(days[i],
+                        style: TextStyle(
+                            color: i == 0 || i == 6
+                                ? Colors.black54
+                                : Colors.white,
+                            fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                if (i < days.length - 1) const SizedBox(width: 6),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _MockField(
+              label: 'Daily Prayer Times', value: 'Morning  ▾     Evening  ▾'),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemSwipeMock extends StatelessWidget {
+  const _ItemSwipeMock();
+  @override
+  Widget build(BuildContext context) {
+    return _MockFrame(
+      child: Row(
+        children: [
+          const Expanded(
+            child: _MockCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Mom — surgery recovery',
+                      style: TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w600)),
+                  Text('Daily (Morning, Evening)',
+                      style: TextStyle(fontSize: 12)),
+                  Text('Circle: Family', style: TextStyle(fontSize: 12)),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 56,
+            margin: const EdgeInsets.only(left: 6),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              children: [
+                Icon(Icons.sticky_note_2_outlined, size: 24),
+                SizedBox(height: 10),
+                Icon(Icons.archive_outlined, size: 24),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoteCardMock extends StatelessWidget {
+  const _NoteCardMock();
+  @override
+  Widget build(BuildContext context) {
+    return _MockFrame(
+      child: Row(
+        children: [
+          const Expanded(
+            child: _MockCard(
+              brace: Color(0xFF00C853),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Out of surgery, resting well. Thank you all!',
+                      style: TextStyle(fontSize: 14)),
+                  SizedBox(height: 4),
+                  Text('Shared • Laura • 2h',
+                      style: TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 56,
+            margin: const EdgeInsets.only(left: 6),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.delete, color: Colors.red, size: 24),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CirclesMock extends StatelessWidget {
+  const _CirclesMock();
+  @override
+  Widget build(BuildContext context) {
+    return const _MockFrame(
+      child: _MockCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Family',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            Text('4 Members • Owner: Rudy', style: TextStyle(fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MembersMock extends StatelessWidget {
+  const _MembersMock();
+  @override
+  Widget build(BuildContext context) {
+    Widget member(String name, String role, {bool you = false}) {
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: you ? const Color(0xFFEBE0F3) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name,
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w600)),
+            Text(role, style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+      );
+    }
+
+    return _MockFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('MEMBERS (3)',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                  letterSpacing: 1)),
+          const SizedBox(height: 6),
+          member('Rudy (you — tap for Leave / Delete)', 'Owner', you: true),
+          member('Laura', 'Admin'),
+          member('Tim', 'Member'),
+        ],
+      ),
+    );
+  }
+}
+
+class _InvitationsMock extends StatelessWidget {
+  const _InvitationsMock();
+  @override
+  Widget build(BuildContext context) {
+    return _MockFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.brand,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text('✓ Invite',
+                      style: TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade400),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text('Pending'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _MockField(
+              label: 'INVITE MEMBERS BY EMAIL', value: 'friend@example.org'),
+          const SizedBox(height: 8),
+          const Align(
+            alignment: Alignment.centerRight,
+            child: Text('Create Invite Code',
+                style: TextStyle(
+                    color: AppColors.brand, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsMock extends StatelessWidget {
+  const _SettingsMock();
+  @override
+  Widget build(BuildContext context) {
+    return const _MockFrame(
+      child: Column(
+        children: [
+          _MockField(
+              label: 'Scheduling Mode', value: 'With Times (by day & time)  ▾'),
+          SizedBox(height: 10),
+          _MockField(label: 'Recency Threshold', value: '48 hours  ▾'),
+          SizedBox(height: 10),
+          _MockField(label: 'Default Prayer Time', value: 'Morning  ▾'),
+        ],
       ),
     );
   }

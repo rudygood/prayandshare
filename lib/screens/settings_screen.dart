@@ -201,10 +201,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'Simple scheduling specifies what days to pray '
-                  'for an item. With Time scheduling specifies days and '
+                  'for an item. With Times scheduling specifies days and '
                   'up to 3 different times on those days. If you '
                   'switch to Simple scheduling your times are '
-                  'preserved in case you switch back to With Time '
+                  'preserved in case you switch back to With Times '
                   'scheduling.',
                   style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                 ),

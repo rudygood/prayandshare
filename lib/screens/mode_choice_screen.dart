@@ -117,7 +117,7 @@ class _ModeChoiceScreenState extends State<ModeChoiceScreen> {
               ),
               _choice(
                 icon: Icons.schedule,
-                title: 'With Time — By day & time',
+                title: 'With Times — By day & time',
                 body: 'Also set up to three prayer times a day — '
                     'Morning, Midday, Evening, Night — and Daily '
                     'Prayers groups your list by time.',

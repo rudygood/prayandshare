@@ -11,7 +11,7 @@ enum ScheduleMode { simple, timed }
 extension ScheduleModeLabel on ScheduleMode {
   String get label => switch (this) {
         ScheduleMode.simple => 'Simple (by day)',
-        ScheduleMode.timed => 'With Time (by day & time)',
+        ScheduleMode.timed => 'With Times (by day & time)',
       };
 }
 
