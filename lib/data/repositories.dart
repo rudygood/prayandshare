@@ -601,7 +601,12 @@ class CircleRepository {
       throw StateError('Enter the invite code from your invitation.');
     }
     final inviteRef = _db.collection(FirestorePaths.invites).doc(normalized);
-    final inviteSnap = await inviteRef.get();
+    DocumentSnapshot<Map<String, dynamic>> inviteSnap;
+    try {
+      inviteSnap = await inviteRef.get();
+    } on FirebaseException catch (e) {
+      throw StateError('Reading the invitation was denied (${e.code}).');
+    }
     if (!inviteSnap.exists) {
       throw StateError('That code was not found. Check it and try again.');
     }
@@ -628,17 +633,28 @@ class CircleRepository {
     // is denied (first two-account test, 2026-12-15).
     // joinCode is transient: it tells the security rules which
     // invite authorizes this self-join, and is removed right after.
-    await circleRef.update({
-      'memberIds': FieldValue.arrayUnion([uid]),
-      'joinCode': normalized,
-      'modifiedAt': FieldValue.serverTimestamp(),
-    });
-    await inviteRef.update({
-      'status': 'used',
-      'usedBy': uid,
-      'usedAt': FieldValue.serverTimestamp(),
-      'modifiedAt': FieldValue.serverTimestamp(),
-    });
+    try {
+      await circleRef.update({
+        'memberIds': FieldValue.arrayUnion([uid]),
+        'joinCode': normalized,
+        'modifiedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      throw StateError('Joining the circle was denied (${e.code}).');
+    }
+    try {
+      await inviteRef.update({
+        'status': 'used',
+        'usedBy': uid,
+        'usedAt': FieldValue.serverTimestamp(),
+        'modifiedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      throw StateError(
+        'You joined the circle, but marking the invitation used '
+        'was denied (${e.code}).',
+      );
+    }
     try {
       await circleRef.update({
         'joinCode': FieldValue.delete(),
