@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../models/day_part.dart';
@@ -600,6 +601,9 @@ class CircleRepository {
     if (normalized.isEmpty) {
       throw StateError('Enter the invite code from your invitation.');
     }
+    // Rules read email_verified from the ID token; make sure it is
+    // current before the invite read.
+    await FirebaseAuth.instance.currentUser?.getIdToken(true);
     final inviteRef = _db.collection(FirestorePaths.invites).doc(normalized);
     DocumentSnapshot<Map<String, dynamic>> inviteSnap;
     try {

@@ -46,6 +46,10 @@ class AuthRepository {
     final user = _auth.currentUser;
     if (user == null) return false;
     await user.reload();
+    // Force a fresh ID token: Firestore rules read email_verified
+    // from the token, and reload() alone leaves the old unverified
+    // claim cached — invite reads were denied for a verified user.
+    await user.getIdToken(true);
     final refreshed = _auth.currentUser;
     final verified = refreshed?.emailVerified ?? false;
     if (verified && refreshed != null) {
