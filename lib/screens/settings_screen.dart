@@ -107,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'This text size applies to Notes/Updates messages and Chat messages.',
+                    'This text size applies to Notes/Updates messages.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: _fontSize),
                   ),
@@ -117,6 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<int>(
+                  style: const TextStyle(fontSize: 14, color: Colors.black87),
                   value: [24, 48, 72].contains(_recency) ? _recency : 48,
                   isExpanded: true,
                   decoration: const InputDecoration(
@@ -167,7 +168,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: SegmentedButton.styleFrom(
                       selectedBackgroundColor: theme.colorScheme.primary,
                       selectedForegroundColor: Colors.white,
-                      textStyle: const TextStyle(fontSize: 13),
+                      textStyle: const TextStyle(fontSize: 12),
+                      iconSize: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                     ),
                   ),
                 ),
@@ -176,6 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<ScheduleMode>(
+                  style: const TextStyle(fontSize: 14, color: Colors.black87),
                   value: _scheduleMode,
                   isExpanded: true,
                   decoration: const InputDecoration(
@@ -197,9 +201,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Simple schedules items on chosen days only. '
-                  'Time adds up to three prayer times a day. '
-                  'Your stored times are kept if you switch back.',
+                  'Simple scheduling specifies what days to pray '
+                  'for an item. Time scheduling specifies days and '
+                  'up to 3 different times on those days. If you '
+                  'switch to Simple scheduling your times are '
+                  'preserved in case you switch back to Time '
+                  'scheduling.',
                   style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                 ),
                 if (_scheduleMode == ScheduleMode.timed) ...[
@@ -227,6 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<DayPart>(
+                  style: const TextStyle(fontSize: 14, color: Colors.black87),
                   value: _defaultDayPart,
                   isExpanded: true,
                   decoration: const InputDecoration(

@@ -9,6 +9,7 @@ import '../widgets/quick_add_sheet.dart';
 import '../models/prayer_models.dart';
 import 'circles_screen.dart';
 import 'daily_screen.dart';
+import 'invite_code_screen.dart';
 import 'mode_choice_screen.dart';
 import 'more_menu_screen.dart';
 import 'name_entry_screen.dart';
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _itemsResetKey = 0;
   String _authorName = '';
   bool _quickAddShowing = false;
+  bool _showInviteStep = false;
 
   @override
   void initState() {
@@ -120,7 +122,17 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         final scheduleMode = scheduleModeFrom(profile);
         if (scheduleMode == null) {
-          return ModeChoiceScreen(uid: widget.uid);
+          return ModeChoiceScreen(
+            uid: widget.uid,
+            onChosen: () => _showInviteStep = true,
+          );
+        }
+        if (_showInviteStep) {
+          return InviteCodeScreen(
+            uid: widget.uid,
+            email: widget.email,
+            onDone: () => setState(() => _showInviteStep = false),
+          );
         }
         final simpleMode = scheduleMode == ScheduleMode.simple;
         _authorName = authorName;

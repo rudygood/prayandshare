@@ -9,9 +9,10 @@ import '../theme/app_colors.dart';
 /// Shown until the user picks; the choice is saved on the profile
 /// and can be changed later in Settings.
 class ModeChoiceScreen extends StatefulWidget {
-  const ModeChoiceScreen({super.key, required this.uid});
+  const ModeChoiceScreen({super.key, required this.uid, this.onChosen});
 
   final String uid;
+  final VoidCallback? onChosen;
 
   @override
   State<ModeChoiceScreen> createState() => _ModeChoiceScreenState();
@@ -26,7 +27,9 @@ class _ModeChoiceScreenState extends State<ModeChoiceScreen> {
     try {
       await ProfileRepository(FirebaseFirestore.instance)
           .saveScheduleMode(widget.uid, mode.name);
-      // The profile stream rebuilds the home screen into the app.
+      widget.onChosen?.call();
+      // The profile stream rebuilds the home screen; the invite-code
+      // step follows for first-launch users.
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
