@@ -622,21 +622,23 @@ class CircleRepository {
       );
     }
     final circleRef = _db.collection(FirestorePaths.circles).doc(invite.circleId);
-    final batch = _db.batch();
-    batch.update(inviteRef, {
+    // Join first, then mark the invite used — NOT one batch. In a
+    // batch the rules' get() on the invite can see it already
+    // marked used, so validInviteForJoin fails and the whole join
+    // is denied (first two-account test, 2026-12-15).
+    // joinCode is transient: it tells the security rules which
+    // invite authorizes this self-join, and is removed right after.
+    await circleRef.update({
+      'memberIds': FieldValue.arrayUnion([uid]),
+      'joinCode': normalized,
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+    await inviteRef.update({
       'status': 'used',
       'usedBy': uid,
       'usedAt': FieldValue.serverTimestamp(),
       'modifiedAt': FieldValue.serverTimestamp(),
     });
-    // joinCode is transient: it tells the security rules which
-    // invite authorizes this self-join, and is removed right after.
-    batch.update(circleRef, {
-      'memberIds': FieldValue.arrayUnion([uid]),
-      'joinCode': normalized,
-      'modifiedAt': FieldValue.serverTimestamp(),
-    });
-    await batch.commit();
     try {
       await circleRef.update({
         'joinCode': FieldValue.delete(),
