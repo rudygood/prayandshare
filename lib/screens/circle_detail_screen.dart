@@ -143,11 +143,12 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                 child: Row(
                   children: [
                     Text(
-                      '${circle.memberIds.length} Members',
-                      style: TextStyle(
+                      'MEMBERS (${circle.memberIds.length})',
+                      style: const TextStyle(
                         fontSize: 12,
-                        color: theme.colorScheme.primary,
                         fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                        letterSpacing: 1,
                       ),
                     ),
                     const Spacer(),
@@ -170,73 +171,43 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                   ],
                 ),
               ),
-              _sectionHeader('Members'),
               for (final memberId in circle.memberIds)
                 Card(
                   margin: const EdgeInsets.only(bottom: 6),
-                  child: ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    minVerticalPadding: 6,
-                    title: Text(
-                      _memberName(memberId),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: memberId == widget.uid
+                                ? () => _ownActions(circle, isOwner)
+                                : null,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _memberName(memberId),
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  memberId == circle.ownerId
+                                      ? 'Owner'
+                                      : circle.adminIds.contains(memberId)
+                                          ? 'Admin'
+                                          : 'Member',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        _memberActions(circle, memberId, isOwner, canManage),
+                      ],
                     ),
-                    subtitle: Text(
-                      memberId == circle.ownerId
-                          ? 'Owner'
-                          : circle.adminIds.contains(memberId)
-                              ? 'Admin'
-                              : 'Member',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: _memberActions(circle, memberId, isOwner, canManage),
-                  ),
-                ),
-              const SizedBox(height: 16),
-              if (!isOwner)
-                OutlinedButton(
-                  onPressed: () async {
-                    final ok = await _confirm(
-                      'Leave Circle?',
-                      'You will no longer see shared items from '
-                          '"${circle.name}".',
-                      'LEAVE',
-                    );
-                    if (!ok) return;
-                    try {
-                      await _repo.leaveCircle(circle.id, widget.uid);
-                      if (context.mounted) Navigator.pop(context);
-                    } catch (e) {
-                      await _showError('Could Not Leave Circle', e);
-                    }
-                  },
-                  child: const Text('Leave Circle'),
-                ),
-              if (isOwner)
-                OutlinedButton(
-                  onPressed: () async {
-                    final ok = await _confirm(
-                      'Delete Circle?',
-                      '"${circle.name}" will be deleted for every member. '
-                          'Shared items stay with their authors, but the '
-                          'circle itself is gone.',
-                      'DELETE',
-                    );
-                    if (!ok) return;
-                    try {
-                      await _repo.deleteCircle(circle.id);
-                      if (context.mounted) Navigator.pop(context);
-                    } catch (e) {
-                      await _showError('Could Not Delete Circle', e);
-                    }
-                  },
-                  child: const Text(
-                    'Delete Circle',
-                    style: TextStyle(color: Colors.red),
                   ),
                 ),
             ],
@@ -244,6 +215,61 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _ownActions(PrayerCircle circle, bool isOwner) async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return SimpleDialog(
+          title: Text(_memberName(widget.uid)),
+          children: [
+            if (!isOwner)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, 'leave'),
+                child: const Text('Leave Circle'),
+              ),
+            if (isOwner)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, 'delete'),
+                child: const Text(
+                  'Delete Circle',
+                  style: TextStyle(color: Colors.red),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+    if (action == 'leave') {
+      final ok = await _confirm(
+        'Leave Circle?',
+        'You will no longer see shared items from "${circle.name}".',
+        'LEAVE',
+      );
+      if (!ok) return;
+      try {
+        await _repo.leaveCircle(circle.id, widget.uid);
+        if (mounted) Navigator.pop(context);
+      } catch (e) {
+        await _showError('Could Not Leave Circle', e);
+      }
+    } else if (action == 'delete') {
+      final ok = await _confirm(
+        'Delete Circle?',
+        '"${circle.name}" will be deleted for every member. '
+            'Shared items stay with their authors, but the '
+            'circle itself is gone.',
+        'DELETE',
+      );
+      if (!ok) return;
+      try {
+        await _repo.deleteCircle(circle.id);
+        if (mounted) Navigator.pop(context);
+      } catch (e) {
+        await _showError('Could Not Delete Circle', e);
+      }
+    }
   }
 
   Widget _sectionHeader(String label) {
