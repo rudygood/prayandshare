@@ -266,7 +266,7 @@ class _HelpScreenState extends State<HelpScreen> {
               'When you first launch PrayAndShare you choose a '
               'Scheduling Mode, and you can change it in Settings: '
               'Simple schedules items on chosen days only, while '
-              'Time adds Daily Prayer Times — up to '
+              'With Time adds Daily Prayer Times — up to '
               'three times a day, chosen by part of day (Morning, '
               'Midday, Evening, Night) or a specific clock time. '
               'The parts of day use the times you set in Settings, '

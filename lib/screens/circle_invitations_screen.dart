@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/repositories.dart';
 import '../models/prayer_models.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
 import '../widgets/app_header_title.dart';
 
 class CircleInvitationsScreen extends StatefulWidget {
@@ -230,6 +231,7 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
+                  style: AppText.email,
                   decoration: const InputDecoration(
                     labelText: 'Email address',
                     border: OutlineInputBorder(),

@@ -975,16 +975,16 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   transform: Matrix4.translationValues(
                       revealed ? -56 : 0, 0, 0),
                   child: GestureDetector(
-                    onHorizontalDragEnd: mine
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragUpdate: mine
                         ? (details) {
-                            final velocity = details.primaryVelocity ?? 0;
-                            setState(() {
-                              if (velocity < -200) {
-                                _revealedNoteId = note.id;
-                              } else if (velocity > 200) {
-                                _revealedNoteId = null;
-                              }
-                            });
+                            // Distance-based, not velocity: a slow
+                            // Android drag may end with low velocity.
+                            if (details.delta.dx < -6 && !revealed) {
+                              setState(() => _revealedNoteId = note.id);
+                            } else if (details.delta.dx > 6 && revealed) {
+                              setState(() => _revealedNoteId = null);
+                            }
                           }
                         : null,
                     child: Card(

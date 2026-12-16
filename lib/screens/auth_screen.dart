@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
 import '../version.dart';
 
 typedef SignInCallback = Future<void> Function(String email, String password);
@@ -163,6 +164,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       icon: Icons.email_outlined,
                       autofillHints: const [AutofillHints.username],
                       keyboardType: TextInputType.emailAddress,
+                      style: AppText.email,
                       textInputAction: TextInputAction.next,
                     ),
                     const SizedBox(height: 16),
@@ -238,6 +240,7 @@ class _AuthScreenState extends State<AuthScreen> {
     TextInputAction? textInputAction,
     ValueChanged<String>? onSubmitted,
     Widget? suffixIcon,
+    TextStyle? style,
   }) {
     final isCredential = autofillHints?.contains(AutofillHints.username) == true ||
         autofillHints?.contains(AutofillHints.email) == true ||
@@ -264,7 +267,7 @@ class _AuthScreenState extends State<AuthScreen> {
         enableSuggestions: !obscure,
         autocorrect: !isCredential,
         textCapitalization: isCredential ? TextCapitalization.none : TextCapitalization.sentences,
-        style: const TextStyle(color: Colors.black87),
+        style: (style ?? const TextStyle()).copyWith(color: Colors.black87),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(color: Colors.grey.shade400),

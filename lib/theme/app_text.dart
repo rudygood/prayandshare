@@ -9,6 +9,9 @@ class AppText {
   );
   static const TextStyle heading = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
   static const TextStyle body = TextStyle(fontSize: 14);
+  // Email addresses overflow easily; every email field/display
+  // uses this one size.
+  static const TextStyle email = TextStyle(fontSize: 14);
   static const TextStyle small = TextStyle(fontSize: 12);
   static const TextStyle sectionLabel = TextStyle(
     fontSize: 11,

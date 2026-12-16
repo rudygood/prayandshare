@@ -95,7 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Color(0xFF616161), letterSpacing: 1.1),
             ),
             const SizedBox(height: 8),
-            Text(widget.email.isEmpty ? 'Anonymous User' : widget.email, style: const TextStyle(fontSize: 16)),
+            Text(widget.email.isEmpty ? 'Anonymous User' : widget.email, style: AppText.email),
             const SizedBox(height: 24),
             const Text(
               'DISPLAY NAME',

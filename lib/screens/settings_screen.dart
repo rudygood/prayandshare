@@ -152,12 +152,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   width: double.infinity,
                   child: SegmentedButton<ThemeMode>(
                     segments: const [
-                      ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)),
-                      ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined)),
+                      ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                      ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
                       ButtonSegment(
                         value: ThemeMode.system,
                         label: Text('System'),
-                        icon: Icon(Icons.settings_suggest_outlined),
                       ),
                     ],
                     selected: {_themeMode},
@@ -202,10 +201,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'Simple scheduling specifies what days to pray '
-                  'for an item. Time scheduling specifies days and '
+                  'for an item. With Time scheduling specifies days and '
                   'up to 3 different times on those days. If you '
                   'switch to Simple scheduling your times are '
-                  'preserved in case you switch back to Time '
+                  'preserved in case you switch back to With Time '
                   'scheduling.',
                   style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                 ),
