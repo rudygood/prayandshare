@@ -107,20 +107,32 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       _quickAddShowing = false;
       if (savedUnscheduled == true && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+        final goSettings = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
             content: const Text(
-                'Saved without a schedule — automatic scheduling is off in Settings.'),
-            action: SnackBarAction(
-              label: 'SETTINGS',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => SettingsScreen(uid: widget.uid)),
+                'Saved without a schedule — Auto Schedule is off in Settings.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('SETTINGS'),
               ),
-            ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('OK'),
+              ),
+            ],
           ),
         );
+        if (goSettings == true && mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => SettingsScreen(uid: widget.uid)),
+          );
+        }
       }
     });
   }

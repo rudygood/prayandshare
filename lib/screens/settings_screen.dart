@@ -213,21 +213,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                 ),
                 const SizedBox(height: 16),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                      'Auto Schedule      ${_autoScheduleQuick ? 'ON' : 'Off'}',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 16)),
-                  subtitle: const Text(
-                      'Use default schedule times to automatically schedule '
-                      'Prayer Items added with Home Screen shortcut.'),
-                  value: _autoScheduleQuick,
-                  onChanged: (value) {
-                    setState(() => _autoScheduleQuick = value);
-                    _save();
-                  },
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Expanded(
+                      child: Text('Auto Schedule',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16)),
+                    ),
+                    Switch(
+                      value: _autoScheduleQuick,
+                      onChanged: (value) {
+                        setState(() => _autoScheduleQuick = value);
+                        _save();
+                      },
+                    ),
+                  ],
                 ),
+                const Text(
+                    'Use default schedule times to automatically schedule '
+                    'Prayer Items added with Home Screen shortcut.'),
                 if (_scheduleMode == ScheduleMode.timed) ...[
                 const SizedBox(height: 32),
                 const Text('Prayer Times', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),

@@ -16,13 +16,11 @@ class AppText {
   static const TextStyle sectionLabel = TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w900,
-    color: Color(0xFF616161),
     letterSpacing: 1.1,
   );
   static const TextStyle groupHeader = TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w900,
-    color: Color(0xFF616161),
     letterSpacing: 1.2,
   );
 }

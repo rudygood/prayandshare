@@ -147,7 +147,6 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Colors.grey,
                         letterSpacing: 1,
                       ),
                     ),
@@ -288,7 +287,6 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
-          color: Colors.grey,
           letterSpacing: 1,
         ),
       ),
