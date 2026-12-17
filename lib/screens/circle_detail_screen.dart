@@ -193,20 +193,27 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                Text(
-                                  memberId == circle.ownerId
-                                      ? 'Owner'
-                                      : circle.adminIds.contains(memberId)
-                                          ? 'Admin'
-                                          : 'Member',
-                                  style: const TextStyle(fontSize: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        memberId == circle.ownerId
+                                            ? 'Owner'
+                                            : circle.adminIds.contains(memberId)
+                                                ? 'Admin'
+                                                : 'Member',
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                    _memberActions(circle, memberId, isOwner,
+                                            canManage) ??
+                                        const SizedBox.shrink(),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        _memberActions(circle, memberId, isOwner, canManage) ??
-                            const SizedBox.shrink(),
                       ],
                     ),
                   ),

@@ -26,7 +26,7 @@ class _HelpScreenState extends State<HelpScreen> {
 
   static const List<String> _sectionTitles = [
     'WHAT IS PRAYANDSHARE?',
-    'MODES - SIMPLE OR WITH TIME',
+    'MODES - SIMPLE OR WITH TIMES',
     'MAIN PAGE - FOUR TABS',
     'DAILY PRAYERS',
     'ADDING A PRAYER ITEM',

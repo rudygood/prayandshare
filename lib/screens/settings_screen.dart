@@ -215,11 +215,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 16),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Schedule quick items automatically',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  title: Text(
+                      'Auto Schedule      ${_autoScheduleQuick ? 'ON' : 'Off'}',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 16)),
                   subtitle: const Text(
-                      'Items added from the home-screen shortcuts get the '
-                      'standard schedule instead of waiting unscheduled.'),
+                      'Use default schedule times to automatically schedule '
+                      'Prayer Items added with Home Screen shortcut.'),
                   value: _autoScheduleQuick,
                   onChanged: (value) {
                     setState(() => _autoScheduleQuick = value);
@@ -239,8 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       final picked = await showTimePicker(
                         context: context,
                         initialTime: _dayPartTimes[part] ?? defaultDayPartTimes[part]!,
-                        initialEntryMode: TimePickerEntryMode.input,
-                      );
+                          );
                       if (picked != null) {
                         setState(() => _dayPartTimes[part] = picked);
                         _save();

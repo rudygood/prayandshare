@@ -148,7 +148,6 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     final pickedTime = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_eventDateTime ?? now),
-      initialEntryMode: TimePickerEntryMode.input,
     );
     if (pickedTime == null) return;
     setState(() {

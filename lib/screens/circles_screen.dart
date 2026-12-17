@@ -299,6 +299,8 @@ class CirclesScreen extends StatelessWidget {
                   onTap: () => _openCircle(context, circles[index].id),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   minVerticalPadding: 6,
+                  minTileHeight: 0,
+                  visualDensity: VisualDensity.compact,
                   title: Text(
                     data['name'] as String? ?? '',
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
