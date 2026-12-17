@@ -13,9 +13,14 @@ class QuickActionService {
 
   static const String addItemType = 'add_prayer_item';
   static const String shareItemType = 'share_prayer_item';
+  static const String eventItemType = 'event_prayer_item';
+  static const String shareEventItemType = 'share_event_prayer_item';
 
   static final ValueNotifier<bool> pendingAdd = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> pendingShare = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> pendingEvent = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> pendingShareEvent =
+      ValueNotifier<bool>(false);
 
   static bool _initialized = false;
 
@@ -28,6 +33,10 @@ class QuickActionService {
         pendingAdd.value = true;
       } else if (shortcutType == shareItemType) {
         pendingShare.value = true;
+      } else if (shortcutType == eventItemType) {
+        pendingEvent.value = true;
+      } else if (shortcutType == shareEventItemType) {
+        pendingShareEvent.value = true;
       }
     });
     quickActions.setShortcutItems(<ShortcutItem>[
@@ -38,6 +47,14 @@ class QuickActionService {
       const ShortcutItem(
         type: shareItemType,
         localizedTitle: 'Share Prayer Item',
+      ),
+      const ShortcutItem(
+        type: eventItemType,
+        localizedTitle: 'Add Event Prayer',
+      ),
+      const ShortcutItem(
+        type: shareEventItemType,
+        localizedTitle: 'Share Event Prayer',
       ),
     ]);
   }

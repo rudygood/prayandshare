@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../data/firestore_paths.dart';
 import '../data/repositories.dart';
+import '../models/day_part.dart';
 import '../models/prayer_models.dart';
+import '../utils/time_utils.dart';
 
 /// Quick entry from the home-screen long-press shortcut: title plus
 /// an optional note, saved private and unscheduled. It appears in
@@ -14,6 +16,10 @@ class QuickAddSheet extends StatefulWidget {
     required this.uid,
     required this.authorName,
     this.shareMode = false,
+    this.eventMode = false,
+    this.autoSchedule = false,
+    this.simpleMode = false,
+    this.defaultDayPart = DayPart.morning,
     this.circles = const [],
     this.lastShareCircleId,
   });
@@ -21,6 +27,10 @@ class QuickAddSheet extends StatefulWidget {
   final String uid;
   final String authorName;
   final bool shareMode;
+  final bool eventMode;
+  final bool autoSchedule;
+  final bool simpleMode;
+  final DayPart defaultDayPart;
   final List<PrayerCircle> circles;
   final String? lastShareCircleId;
 
@@ -34,6 +44,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   bool _isSaving = false;
   String? _error;
   String? _circleId;
+  DateTime? _eventDateTime;
 
   @override
   void initState() {
@@ -62,6 +73,10 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       setState(() => _error = 'Join or create a circle before sharing.');
       return;
     }
+    if (widget.eventMode && _eventDateTime == null) {
+      setState(() => _error = 'Please pick the event date and time.');
+      return;
+    }
     setState(() {
       _isSaving = true;
       _error = null;
@@ -73,11 +88,18 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         authorName: widget.authorName,
         title: _titleController.text,
         circleId: widget.shareMode ? _circleId : null,
-        times: const [],
-        specificWeekDays: const [],
+        times: (!widget.eventMode &&
+                widget.autoSchedule &&
+                !widget.simpleMode)
+            ? [TopicTime(part: widget.defaultDayPart)]
+            : const [],
+        specificWeekDays:
+            (!widget.eventMode && widget.autoSchedule)
+                ? const [1, 2, 3, 4, 5, 6, 7]
+                : const [],
         startDate: null,
         endDate: null,
-        eventDateTime: null,
+        eventDateTime: widget.eventMode ? _eventDateTime : null,
         initialNote: _noteController.text,
       );
       if (!mounted) return;
@@ -96,7 +118,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             .update({'lastShareCircleId': _circleId});
       }
       if (!mounted) return;
-      Navigator.pop(context);
+      Navigator.pop(context, !widget.eventMode && !widget.autoSchedule);
     } on FirebaseException catch (e) {
       if (mounted) {
         setState(() {
@@ -114,6 +136,32 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     }
   }
 
+  Future<void> _pickEvent() async {
+    final now = DateTime.now();
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _eventDateTime ?? now,
+      firstDate: now,
+      lastDate: DateTime(2100),
+    );
+    if (pickedDate == null || !mounted) return;
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_eventDateTime ?? now),
+      initialEntryMode: TimePickerEntryMode.input,
+    );
+    if (pickedTime == null) return;
+    setState(() {
+      _eventDateTime = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        pickedTime.hour,
+        pickedTime.minute,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -129,7 +177,13 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.shareMode ? 'Share Prayer Item' : 'New Prayer Item',
+            widget.eventMode
+                ? (widget.shareMode
+                    ? 'Share Event Prayer'
+                    : 'New Event Prayer')
+                : (widget.shareMode
+                    ? 'Share Prayer Item'
+                    : 'New Prayer Item'),
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
@@ -157,6 +211,31 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
           ),
+          if (widget.eventMode) ...[
+            const SizedBox(height: 6),
+            const Text('Event Date & Time',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            InkWell(
+              onTap: _pickEvent,
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade400),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _eventDateTime == null
+                      ? 'Tap to pick date and time'
+                      : '${formatShortDate(_eventDateTime!)} '
+                          '${formatClock(_eventDateTime!)} '
+                          '${_eventDateTime!.timeZoneName}',
+                ),
+              ),
+            ),
+          ],
           if (widget.shareMode) ...[
             const SizedBox(height: 6),
             const Text('Circle',

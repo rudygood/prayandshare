@@ -23,6 +23,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   DayPart _defaultDayPart = DayPart.morning;
   ScheduleMode _scheduleMode = ScheduleMode.timed;
   bool _notifications = false;
+  bool _autoScheduleQuick = false;
   bool _loaded = false;
 
   Future<void> _save() async {
@@ -38,6 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       themeMode: _themeMode.name,
       defaultDayPart: _defaultDayPart.name,
       scheduleMode: _scheduleMode.name,
+      autoScheduleQuickItems: _autoScheduleQuick,
     );
   }
 
@@ -70,6 +72,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _defaultDayPart = defaultDayPartFrom(data);
             _scheduleMode = scheduleModeFrom(data) ?? ScheduleMode.timed;
             _notifications = data['notificationsEnabled'] as bool? ?? false;
+            _autoScheduleQuick =
+                data['autoScheduleQuickItems'] as bool? ?? false;
             _loaded = true;
           }
           return SingleChildScrollView(
@@ -208,6 +212,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'scheduling.',
                   style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                 ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Schedule quick items automatically',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  subtitle: const Text(
+                      'Items added from the home-screen shortcuts get the '
+                      'standard schedule instead of waiting unscheduled.'),
+                  value: _autoScheduleQuick,
+                  onChanged: (value) {
+                    setState(() => _autoScheduleQuick = value);
+                    _save();
+                  },
+                ),
                 if (_scheduleMode == ScheduleMode.timed) ...[
                 const SizedBox(height: 32),
                 const Text('Prayer Times', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -221,6 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       final picked = await showTimePicker(
                         context: context,
                         initialTime: _dayPartTimes[part] ?? defaultDayPartTimes[part]!,
+                        initialEntryMode: TimePickerEntryMode.input,
                       );
                       if (picked != null) {
                         setState(() => _dayPartTimes[part] = picked);

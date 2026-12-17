@@ -13,6 +13,7 @@ import 'invite_code_screen.dart';
 import 'mode_choice_screen.dart';
 import 'more_menu_screen.dart';
 import 'name_entry_screen.dart';
+import 'settings_screen.dart';
 import 'topics_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -43,18 +44,25 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _showInviteStep = false;
   List<PrayerCircle> _circles = const [];
   String? _lastShareCircleId;
+  bool _autoScheduleQuick = false;
+  bool _simpleMode = false;
+  DayPart _defaultDayPart = DayPart.morning;
 
   @override
   void initState() {
     super.initState();
     QuickActionService.pendingAdd.addListener(_maybeShowQuickAdd);
     QuickActionService.pendingShare.addListener(_maybeShowQuickAdd);
+    QuickActionService.pendingEvent.addListener(_maybeShowQuickAdd);
+    QuickActionService.pendingShareEvent.addListener(_maybeShowQuickAdd);
   }
 
   @override
   void dispose() {
     QuickActionService.pendingAdd.removeListener(_maybeShowQuickAdd);
     QuickActionService.pendingShare.removeListener(_maybeShowQuickAdd);
+    QuickActionService.pendingEvent.removeListener(_maybeShowQuickAdd);
+    QuickActionService.pendingShareEvent.removeListener(_maybeShowQuickAdd);
     super.dispose();
   }
 
@@ -62,8 +70,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// signed in and the profile name is known. Normal launches never
   /// set the flag, so normal activity is untouched.
   void _maybeShowQuickAdd() {
-    final share = QuickActionService.pendingShare.value;
-    if ((!QuickActionService.pendingAdd.value && !share) ||
+    final share = QuickActionService.pendingShare.value ||
+        QuickActionService.pendingShareEvent.value;
+    final event = QuickActionService.pendingEvent.value ||
+        QuickActionService.pendingShareEvent.value;
+    if ((!QuickActionService.pendingAdd.value && !share && !event) ||
         _quickAddShowing ||
         _authorName.isEmpty ||
         !mounted) {
@@ -71,24 +82,46 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     QuickActionService.pendingAdd.value = false;
     QuickActionService.pendingShare.value = false;
+    QuickActionService.pendingEvent.value = false;
+    QuickActionService.pendingShareEvent.value = false;
     _quickAddShowing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) {
         _quickAddShowing = false;
         return;
       }
-      await showModalBottomSheet<void>(
+      final savedUnscheduled = await showModalBottomSheet<bool>(
         context: context,
         isScrollControlled: true,
         builder: (context) => QuickAddSheet(
           uid: widget.uid,
           authorName: _authorName,
           shareMode: share,
+          eventMode: event,
+          autoSchedule: _autoScheduleQuick,
+          simpleMode: _simpleMode,
+          defaultDayPart: _defaultDayPart,
           circles: _circles,
           lastShareCircleId: _lastShareCircleId,
         ),
       );
       _quickAddShowing = false;
+      if (savedUnscheduled == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+                'Saved without a schedule — automatic scheduling is off in Settings.'),
+            action: SnackBarAction(
+              label: 'SETTINGS',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => SettingsScreen(uid: widget.uid)),
+              ),
+            ),
+          ),
+        );
+      }
     });
   }
   String _namesKey = '';
@@ -148,6 +181,10 @@ class _HomeScreenState extends State<HomeScreen> {
         final simpleMode = scheduleMode == ScheduleMode.simple;
         _authorName = authorName;
         _lastShareCircleId = profile['lastShareCircleId'] as String?;
+        _autoScheduleQuick =
+            profile['autoScheduleQuickItems'] as bool? ?? false;
+        _simpleMode = simpleMode;
+        _defaultDayPart = defaultDayPartFrom(profile);
         _maybeShowQuickAdd();
         final dayPartTimes = dayPartTimesFrom(profile);
         final defaultDayPart = defaultDayPartFrom(profile);

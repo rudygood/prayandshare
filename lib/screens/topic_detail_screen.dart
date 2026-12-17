@@ -407,7 +407,11 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               const Divider(),
               ListTile(
                 onTap: () async {
-                  final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+                  final time = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay.now(),
+                    initialEntryMode: TimePickerEntryMode.input,
+                  );
                   if (time != null && context.mounted) {
                     Navigator.pop(context, TopicTime(part: DayPart.specific, specificTime: time));
                   }
@@ -1317,6 +1321,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         final pickedTime = await showTimePicker(
           context: context,
           initialTime: TimeOfDay.fromDateTime(_eventDateTime ?? now),
+          initialEntryMode: TimePickerEntryMode.input,
         );
         if (pickedTime == null) return;
         setState(() {

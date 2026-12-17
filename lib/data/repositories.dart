@@ -719,6 +719,7 @@ class ProfileRepository {
     required String themeMode,
     required String defaultDayPart,
     required String scheduleMode,
+    required bool autoScheduleQuickItems,
   }) {
     return _db.collection(FirestorePaths.users).doc(uid).set({
       'dayPartTimes': dayPartTimes,
@@ -728,6 +729,7 @@ class ProfileRepository {
       'themeMode': themeMode,
       'defaultDayPart': defaultDayPart,
       'scheduleMode': scheduleMode,
+      'autoScheduleQuickItems': autoScheduleQuickItems,
       'modifiedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
