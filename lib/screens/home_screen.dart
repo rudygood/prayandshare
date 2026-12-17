@@ -9,6 +9,7 @@ import '../widgets/quick_add_sheet.dart';
 import '../models/prayer_models.dart';
 import 'circles_screen.dart';
 import 'daily_screen.dart';
+import 'intro_screen.dart';
 import 'invite_code_screen.dart';
 import 'mode_choice_screen.dart';
 import 'more_menu_screen.dart';
@@ -42,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _authorName = '';
   bool _quickAddShowing = false;
   bool _showInviteStep = false;
+  bool _introDone = false;
   List<PrayerCircle> _circles = const [];
   String? _lastShareCircleId;
   bool _autoScheduleQuick = false;
@@ -182,6 +184,9 @@ class _HomeScreenState extends State<HomeScreen> {
             uid: widget.uid,
             onChosen: () => _showInviteStep = true,
           );
+        }
+        if (!_introDone && profile['showIntro'] == true) {
+          return IntroScreen(onDone: () => setState(() => _introDone = true));
         }
         if (_showInviteStep) {
           return InviteCodeScreen(
