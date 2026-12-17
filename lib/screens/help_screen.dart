@@ -104,7 +104,7 @@ class _HelpScreenState extends State<HelpScreen> {
   Widget _divider() {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 12),
-      child: Divider(height: 1, thickness: 1, color: AppColors.brand),
+      child: Divider(height: 2, thickness: 2, color: AppColors.brand),
     );
   }
 

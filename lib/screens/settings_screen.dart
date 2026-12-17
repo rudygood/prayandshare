@@ -55,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _divider() => const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
-        child: Divider(color: AppColors.brand, thickness: 1, height: 1),
+        child: Divider(color: AppColors.brand, thickness: 2, height: 2),
       );
 
   Widget _switchRow(String label, bool value, ValueChanged<bool> onChanged) {
