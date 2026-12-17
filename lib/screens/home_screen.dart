@@ -186,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         }
         if (!_introDone && profile['showIntro'] == true) {
-          return IntroScreen(onDone: () => setState(() => _introDone = true));
+          return IntroScreen(uid: widget.uid, onDone: () => setState(() => _introDone = true));
         }
         if (_showInviteStep) {
           return InviteCodeScreen(
