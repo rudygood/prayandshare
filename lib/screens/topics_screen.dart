@@ -383,7 +383,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       children: [
-        _groupHeader('Shared', theme),
+        _groupHeader('Shared', theme, first: true),
         if (filteredNew.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -404,9 +404,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
     );
   }
 
-  Widget _groupHeader(String label, ThemeData theme) {
+  Widget _groupHeader(String label, ThemeData theme, {bool first = false}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 8, 6, 2),
+      padding: EdgeInsets.fromLTRB(6, first ? 0 : 8, 6, 2),
       child: Text(label.toUpperCase(), style: AppText.groupHeader),
     );
   }

@@ -1,16 +1,28 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../data/firestore_paths.dart';
 import '../data/repositories.dart';
+import '../models/prayer_models.dart';
 
 /// Quick entry from the home-screen long-press shortcut: title plus
 /// an optional note, saved private and unscheduled. It appears in
 /// My Items flagged "Not scheduled" until a schedule is set.
 class QuickAddSheet extends StatefulWidget {
-  const QuickAddSheet({super.key, required this.uid, required this.authorName});
+  const QuickAddSheet({
+    super.key,
+    required this.uid,
+    required this.authorName,
+    this.shareMode = false,
+    this.circles = const [],
+    this.lastShareCircleId,
+  });
 
   final String uid;
   final String authorName;
+  final bool shareMode;
+  final List<PrayerCircle> circles;
+  final String? lastShareCircleId;
 
   @override
   State<QuickAddSheet> createState() => _QuickAddSheetState();
@@ -21,6 +33,17 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   final _noteController = TextEditingController();
   bool _isSaving = false;
   String? _error;
+  String? _circleId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.shareMode && widget.circles.isNotEmpty) {
+      _circleId = widget.circles.any((c) => c.id == widget.lastShareCircleId)
+          ? widget.lastShareCircleId
+          : widget.circles.first.id;
+    }
+  }
 
   @override
   void dispose() {
@@ -35,6 +58,10 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       setState(() => _error = 'Please enter an item title.');
       return;
     }
+    if (widget.shareMode && _circleId == null) {
+      setState(() => _error = 'Join or create a circle before sharing.');
+      return;
+    }
     setState(() {
       _isSaving = true;
       _error = null;
@@ -45,7 +72,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         uid: widget.uid,
         authorName: widget.authorName,
         title: _titleController.text,
-        circleId: null,
+        circleId: widget.shareMode ? _circleId : null,
         times: const [],
         specificWeekDays: const [],
         startDate: null,
@@ -61,6 +88,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         });
         return;
       }
+      if (widget.shareMode && _circleId != null) {
+        // Remember the circle for the next quick share.
+        await FirebaseFirestore.instance
+            .collection(FirestorePaths.users)
+            .doc(widget.uid)
+            .update({'lastShareCircleId': _circleId});
+      }
+      if (!mounted) return;
       Navigator.pop(context);
     } on FirebaseException catch (e) {
       if (mounted) {
@@ -93,9 +128,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'New Prayer Item',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          Text(
+            widget.shareMode ? 'Share Prayer Item' : 'New Prayer Item',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
           TextField(
@@ -122,6 +157,28 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
           ),
+          if (widget.shareMode) ...[
+            const SizedBox(height: 6),
+            const Text('Circle',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            DropdownButtonFormField<String>(
+              value: _circleId,
+              isExpanded: true,
+              style: const TextStyle(fontSize: 14, color: Colors.black87),
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                isDense: true,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+              items: [
+                for (final circle in widget.circles)
+                  DropdownMenuItem(value: circle.id, child: Text(circle.name)),
+              ],
+              onChanged: (value) => setState(() => _circleId = value),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 6),
             Text(_error!, style: const TextStyle(color: Colors.red)),

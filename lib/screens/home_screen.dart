@@ -41,16 +41,20 @@ class _HomeScreenState extends State<HomeScreen> {
   String _authorName = '';
   bool _quickAddShowing = false;
   bool _showInviteStep = false;
+  List<PrayerCircle> _circles = const [];
+  String? _lastShareCircleId;
 
   @override
   void initState() {
     super.initState();
     QuickActionService.pendingAdd.addListener(_maybeShowQuickAdd);
+    QuickActionService.pendingShare.addListener(_maybeShowQuickAdd);
   }
 
   @override
   void dispose() {
     QuickActionService.pendingAdd.removeListener(_maybeShowQuickAdd);
+    QuickActionService.pendingShare.removeListener(_maybeShowQuickAdd);
     super.dispose();
   }
 
@@ -58,13 +62,15 @@ class _HomeScreenState extends State<HomeScreen> {
   /// signed in and the profile name is known. Normal launches never
   /// set the flag, so normal activity is untouched.
   void _maybeShowQuickAdd() {
-    if (!QuickActionService.pendingAdd.value ||
+    final share = QuickActionService.pendingShare.value;
+    if ((!QuickActionService.pendingAdd.value && !share) ||
         _quickAddShowing ||
         _authorName.isEmpty ||
         !mounted) {
       return;
     }
     QuickActionService.pendingAdd.value = false;
+    QuickActionService.pendingShare.value = false;
     _quickAddShowing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) {
@@ -74,8 +80,13 @@ class _HomeScreenState extends State<HomeScreen> {
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        builder: (context) =>
-            QuickAddSheet(uid: widget.uid, authorName: _authorName),
+        builder: (context) => QuickAddSheet(
+          uid: widget.uid,
+          authorName: _authorName,
+          shareMode: share,
+          circles: _circles,
+          lastShareCircleId: _lastShareCircleId,
+        ),
       );
       _quickAddShowing = false;
     });
@@ -136,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         final simpleMode = scheduleMode == ScheduleMode.simple;
         _authorName = authorName;
+        _lastShareCircleId = profile['lastShareCircleId'] as String?;
         _maybeShowQuickAdd();
         final dayPartTimes = dayPartTimesFrom(profile);
         final defaultDayPart = defaultDayPartFrom(profile);
@@ -154,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 adminIds: (data['adminIds'] as List<dynamic>? ?? []).map((e) => e as String).toList(),
               );
             }).toList();
+            _circles = circles;
             return StreamBuilder<Map<String, String>>(
               stream: _watchNames(db, circles),
               builder: (context, namesSnapshot) {

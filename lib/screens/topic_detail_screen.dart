@@ -102,7 +102,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     if (_isNew && widget.simpleMode) {
       _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
     }
-    if (_isAdopting) {
+    if (_isAdopting && _eventDateTime == null) {
       _specificWeekDays = [1, 2, 3, 4, 5, 6, 7];
       if (!widget.simpleMode) {
         _timeSlots[0] = widget.topic!.recommendedTime ??
@@ -1151,13 +1151,13 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
             ],
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [7, 1, 2, 3, 4, 5, 6].map((day) {
               final isSelected = _specificWeekDays.contains(day);
               final label = {7: 'S', 1: 'M', 2: 'T', 3: 'W', 4: 'T', 5: 'F', 6: 'S'}[day]!;
+              final dark = Theme.of(context).brightness == Brightness.dark;
               return Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  padding: EdgeInsets.only(right: day == 6 ? 0 : 6),
                   child: InkWell(
                     onTap: () => setState(() {
                       if (isSelected) {
@@ -1168,24 +1168,24 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                       }
                       _isDirty = true;
                     }),
-                    child: Column(
-                      children: [
-                        Text(
-                          label,
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.brand
+                            : (dark ? Colors.grey.shade800 : Colors.grey.shade200),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: isSelected
+                              ? Colors.white
+                              : (dark ? Colors.white70 : Colors.black54),
                         ),
-                        const SizedBox(height: 4),
-                        Container(
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: isSelected ? Colors.green.withValues(alpha: 0.1) : Colors.white,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: isSelected ? Colors.green : Colors.grey.shade300),
-                          ),
-                          alignment: Alignment.center,
-                          child: isSelected ? const Icon(Icons.check, size: 14, color: Colors.green) : null,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
