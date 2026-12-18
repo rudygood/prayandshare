@@ -583,7 +583,7 @@ class _CirclesPage extends StatelessWidget {
                     color: AppColors.brand,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text('✓ Invite',
+                  child: const Text('Invite',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: Colors.white, fontWeight: FontWeight.bold)),

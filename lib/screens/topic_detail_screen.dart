@@ -725,7 +725,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isActive ? theme.colorScheme.primary.withValues(alpha: 0.08) : Colors.white,
+            color: isActive ? theme.colorScheme.primary : Colors.grey.shade300,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isActive ? theme.colorScheme.primary : Colors.grey.shade300,
@@ -735,8 +735,6 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (isActive) Icon(Icons.check, size: 14, color: theme.colorScheme.primary),
-              if (isActive) const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
@@ -744,7 +742,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   fontSize: 13,
                   color: isDisabled
                       ? Colors.grey.shade400
-                      : (isActive ? theme.colorScheme.primary : Colors.black87),
+                      : (isActive ? Colors.white : Colors.black87),
                 ),
               ),
             ],
@@ -1295,10 +1293,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         const SizedBox(height: 6),
         if (_isOwner && !_isNew)
           Center(
-            child: TextButton.icon(
+            child: TextButton(
               onPressed: _showDeleteConfirmation,
-              icon: const Icon(Icons.delete, color: Colors.red, size: 18),
-              label: const Text('Delete Item & Schedule', style: TextStyle(color: Colors.red)),
+              child: const Text('Delete Item & Schedule', style: TextStyle(color: Colors.red)),
             ),
           ),
         const SizedBox(height: 32),

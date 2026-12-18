@@ -700,7 +700,7 @@ class _InvitationsMock extends StatelessWidget {
                     color: AppColors.brand,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text('✓ Invite',
+                  child: const Text('Invite',
                       style: TextStyle(
                           color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
@@ -711,7 +711,7 @@ class _InvitationsMock extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade400),
+                    color: Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Text('Pending'),

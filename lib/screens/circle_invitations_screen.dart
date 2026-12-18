@@ -137,17 +137,15 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
   Widget _tabButton(String label, int index, ThemeData theme) {
     final isActive = _selectedTabIndex == index;
     final isDark = theme.brightness == Brightness.dark;
-    final bgColor = isDark
-        ? (isActive ? theme.colorScheme.primary : Colors.grey.shade900)
-        : (isActive
-            ? theme.colorScheme.primary.withValues(alpha: 0.1)
-            : Colors.grey.shade50);
-    final textColor = isDark
-        ? (isActive ? Colors.white : Colors.white70)
-        : (isActive ? theme.colorScheme.primary : Colors.black87);
-    final borderColor = isDark
-        ? (isActive ? theme.colorScheme.primary : Colors.grey.shade800)
-        : (isActive ? theme.colorScheme.primary : Colors.grey.shade300);
+    final bgColor = isActive
+        ? theme.colorScheme.primary
+        : (isDark ? Colors.grey.shade900 : Colors.grey.shade300);
+    final textColor = isActive
+        ? Colors.white
+        : (isDark ? Colors.white70 : Colors.black87);
+    final borderColor = isActive
+        ? theme.colorScheme.primary
+        : (isDark ? Colors.grey.shade800 : Colors.grey.shade300);
     return InkWell(
       onTap: () => setState(() => _selectedTabIndex = index),
       child: Container(
@@ -163,14 +161,6 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (isActive) ...[
-                Icon(
-                  Icons.check_circle,
-                  size: 14,
-                  color: isDark ? Colors.white : theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-              ],
               Text(
                 label,
                 maxLines: 1,
@@ -291,10 +281,9 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: ElevatedButton.icon(
+                    child: ElevatedButton(
                       onPressed: () => _emailInvite(_lastCodeEmail!, _lastCode!),
-                      icon: const Icon(Icons.email),
-                      label: const Text('Email Invitation'),
+                      child: const Text('Email Invitation'),
                     ),
                   ),
                 ],
