@@ -5,7 +5,7 @@ import '../data/firestore_paths.dart';
 import '../theme/app_colors.dart';
 
 /// Introduction shown when PrayAndShare opens while the INTRO
-/// setting is on: seven screens, one idea each, modeled on the
+/// setting is on: eight screens, one idea each, modeled on the
 /// WhereLog introduction. White pages, a drawn excerpt of the real
 /// app in a 2px brand-purple frame on top, all-caps headline and
 /// instructive text below, purple divider over a Back | dots | Next
@@ -29,7 +29,7 @@ const _taglineGrey = Color(0xFF6B6B6B);
 class _IntroScreenState extends State<IntroScreen> {
   final _controller = PageController();
   int _page = 0;
-  static const _count = 7;
+  static const _count = 8;
 
   @override
   void dispose() {
@@ -96,7 +96,9 @@ class _IntroScreenState extends State<IntroScreen> {
         child: Column(
           children: [
             Expanded(
-              child: PageView(
+              child: DefaultTextStyle(
+                style: const TextStyle(color: _ink),
+                child: PageView(
                 controller: _controller,
                 onPageChanged: (i) => setState(() => _page = i),
                 children: const [
@@ -104,10 +106,12 @@ class _IntroScreenState extends State<IntroScreen> {
                   _TabsPage(),
                   _AddPage(),
                   _EventPage(),
+                  _QuickCapturePage(),
                   _CirclesPage(),
                   _NotesPage(),
                   _ModesPage(),
                 ],
+                ),
               ),
             ),
             const Padding(
@@ -193,7 +197,7 @@ class _MockFrame extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.brand, width: 2),
+        border: Border.all(color: Colors.green),
       ),
       padding: const EdgeInsets.all(4),
       child: child,
@@ -296,7 +300,7 @@ class _SplashPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Who will you pray for today?\nKeep track of them with',
+                      'Strengthen your prayer life with',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: _taglineGrey,
@@ -315,14 +319,18 @@ class _SplashPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 16),
-                child: Text(
-                  'SolutionWise',
-                  style: TextStyle(
-                      color: _taglineGrey,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Image.asset(
+                  'assets/icon/solutionwise_icon_mobile_apps.PNG',
+                  width: 260,
+                  errorBuilder: (c, e, st) => const Text(
+                    'SolutionWise',
+                    style: TextStyle(
+                        color: _taglineGrey,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15),
+                  ),
                 ),
               ),
             ],
@@ -415,15 +423,15 @@ class _TabsPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Center(
-                    child: _Headline('FOUR TABS — EVERYTHING\nIN ITS PLACE')),
+                    child: _Headline('FOUR TABS\nFOR AN ACTIVE PRAYER LIFE')),
                 const SizedBox(height: 10),
                 _section('Daily Prayers',
-                    'Your list for today. Pray through it and tap the circle beside each item as you finish. The date strip lets you look at other days.'),
+                    'View your Prayer Items for today. Check them off. Review past or future daily prayer schedules.'),
                 _section('Prayer Items',
-                    'Every item you are praying for — yours, your circles\', and archived. Swipe a card left for its notes and archive actions.'),
+                    'Three lists: 1) master list of your Prayer Items, 2) circle Prayer Items (Shared & Adopted), 3) archived (inactive) Prayer Items.'),
                 _section('Prayer Circles',
-                    'The groups you share prayer requests with. Create a circle or join one with an invitation code.'),
-                _section('Menu Items', 'Profile, Settings, Help, and About.'),
+                    'PrayAndShare groups you created or joined, with whom you share Prayer Items and Notes & Updates.'),
+                _section('Menu Items', 'Things to make PrayAndShare support your prayer life: Profile, Settings, Help, About.'),
               ],
             ),
           ),
@@ -498,9 +506,9 @@ class _AddPage extends StatelessWidget {
           ),
         ],
       ),
-      title: 'ADD A PRAYER ITEM\nSCHEDULE IT YOUR WAY',
+      title: 'ADD AND SCHEDULE\nA PRAYER ITEM',
       body:
-          'A new item begins with a title. Schedule it for the days of the week you will pray for it — in With Times mode, for up to three times of day as well. Or leave it not scheduled and come back to it; the amber badge on Daily Prayers keeps count so it is not forgotten.\n\nName the item carefully so it is not easily confused with other items when you search for it later.',
+          'Choose a title not easily confused with other titles. Optional: add extra details as a Note. Schedule the item by choosing days of the week to pray. If using With Times mode, add up to three times per day to pray. Unscheduled items are flagged in the master Prayer Items list, and a count of unscheduled items is displayed at the top of Daily Prayers.',
     );
   }
 }
@@ -513,31 +521,90 @@ class _EventPage extends StatelessWidget {
     return _ContentPage(
       visual: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final label in [
-            'Add Prayer Item',
-            'Share Prayer Item',
-            'Add Event Prayer',
-            'Share Event Prayer',
-          ])
-            Container(
-              width: double.infinity,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                border:
-                    Border(bottom: BorderSide(color: Colors.grey.shade300)),
-              ),
-              child: Text(label, style: const TextStyle(fontSize: 15)),
+          const Text('Event Prayer',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          const SizedBox(height: 4),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.green),
+              borderRadius: BorderRadius.circular(8),
             ),
+            child: const Row(
+              children: [
+                Expanded(child: Text('Dec 20, 2026  9:00 AM EST')),
+                Icon(Icons.event, size: 14, color: Colors.grey),
+              ],
+            ),
+          ),
         ],
       ),
-      title: 'EVENT PRAYERS\nFOR A DATE AND TIME',
+      title: 'EVENT PRAYER\nSCHEDULE PRAYER FOR AN EVENT',
       body:
-          'An Event Prayer synchronizes your prayer with a specific occasion, such as a surgery. If it is shared, its time adjusts automatically for members in other time zones.',
-      title2: 'CAPTURE IT NOW\nFROM THE HOME SCREEN',
-      body2:
-          'Long-press the app icon to add or share an item in seconds, before the request slips your mind. Schedule it later, or turn on Auto Schedule in Settings and let the defaults do it.',
+          'There will be times when you will want to pray at the time something important is occurring, such as surgery or a decision deadline. You schedule an Event Prayer by supplying the date and time of the event. If you share an Event Prayer and it is adopted by other users, its date and time will be translated to their time zone. Do not add days and times to Event Prayer schedule.',
+    );
+  }
+}
+
+class _QuickCapturePage extends StatelessWidget {
+  const _QuickCapturePage();
+
+  @override
+  Widget build(BuildContext context) {
+    return _ContentPage(
+      visual: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              Image.asset('assets/icon/prayandshare_icon.png',
+                  width: 64, height: 64),
+              const SizedBox(height: 4),
+              const Text('Long-press\napp icon',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: _inkSoft)),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final label in [
+                    'Add Prayer Item',
+                    'Share Prayer Item',
+                    'Add Event Prayer',
+                    'Share Event Prayer',
+                  ])
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        border: Border(
+                            bottom:
+                                BorderSide(color: Colors.grey.shade300)),
+                      ),
+                      child:
+                          Text(label, style: const TextStyle(fontSize: 15)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      title: 'QUICK CAPTURE\nFROM YOUR HOME SCREEN',
+      body:
+          'With Quick Capture you can add a Prayer Item as soon as you know the need. Open your mobile device, find the PrayAndShare icon, and long-press it. A popup menu includes device options along with four Prayer Item Quick Capture options. The four options allow you to add regular or Event Prayer Items as either private or shared. Regular Prayer Items are not scheduled when added unless you have the Auto Schedule setting turned on. See Help for more details.',
     );
   }
 }
@@ -553,62 +620,64 @@ class _CirclesPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            height: 50,
+            color: AppColors.brand,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
               children: [
-                Text('Family Prayer Circle',
-                    style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                Text('6 Members',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.brand,
-                        fontWeight: FontWeight.bold)),
+                const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+                const SizedBox(width: 8),
+                Image.asset('assets/icon/prayandshare_icon.png',
+                    width: 44, height: 44),
+                const SizedBox(width: 8),
+                const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('PrayAndShare',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15)),
+                    Text('Prayer Circle',
+                        style: TextStyle(color: Colors.white, fontSize: 12)),
+                  ],
+                ),
               ],
             ),
           ),
           const SizedBox(height: 8),
+          const Text('First Church Ladies',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _ink)),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.brand,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text('Invite',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.bold)),
-                ),
+              const Expanded(
+                child: Text('MEMBERS (6)',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
+                        color: _ink)),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text('Pending',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.brand,
+                  borderRadius: BorderRadius.circular(8),
                 ),
+                child: const Text('Invitations',
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
         ],
       ),
-      title: 'PRAYER CIRCLES\nSHARE WITH PEOPLE YOU TRUST',
+      title: 'CREATE A CIRCLE\nTO PRAY AND SHARE',
       body:
-          'An invitation is tied to one email address and a special code that works once. Only the person signed in with that verified email can join, so a circle\'s requests stay inside the circle.\n\nWhen a member shares an item, it appears in your Circle Items. Adopt it with your own schedule — the author\'s time is offered as a suggestion, translated to your own prayer times, never imposed.',
+          'You may create up to three circles from the Prayer Circles screen. The circles you create or join will be listed on this screen. Tap a circle to view its member list on the Prayer Circle screen. If you are the owner/creator or an admin for this circle, the screen will include the Invitations button. The owner/creator may also designate members as admin from this page. Tapping the Invitations button opens the Circle Invitations screen, from which circle invitations are sent and tracked.',
     );
   }
 }
@@ -630,16 +699,15 @@ class _NotesPage extends StatelessWidget {
           right: BorderSide(color: Colors.grey.shade300),
           bottom: BorderSide(color: Colors.grey.shade300),
         ),
-        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text),
+          Text(text, style: const TextStyle(color: _ink)),
           const SizedBox(height: 2),
           Text(meta,
-              style:
-                  const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: const TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.bold, color: _inkSoft)),
         ],
       ),
     );
@@ -652,16 +720,13 @@ class _NotesPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _note('Surgery went well. Home Friday.', 'Shared • Laura • 2h', true),
-          _note('Pray for her strength through recovery.', 'Private • Me • 1d',
+          _note('Pray for her strength through recovery.', 'Private • Rudy • 1d',
               false),
         ],
       ),
-      title: 'NOTES & UPDATES\nPRIVATE UNLESS YOU SHARE',
+      title: 'NOTES & UPDATES\nSHARING YOU CONTROL',
       body:
-          'Every item carries its notes. A note is private to you unless you deliberately mark it shared with the circle. Private items never have anything but private notes.',
-      title2: 'SHARING IS REVERSIBLE',
-      body2:
-          'An item can go private and return to its circle. Once others have adopted it, it can never be moved to a different circle — the people who wrote shared notes chose that audience.',
+          'Every Prayer Item can have Notes & Updates that are always kept private (only visible to their author) with one exception. Notes & Updates added to Shared Prayer Items can have the default Private setting overridden by a deliberate selection of the Shared option.',
     );
   }
 }
@@ -734,7 +799,7 @@ class _ModesPage extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: selected ? AppColors.brand : Colors.white,
+                      color: selected ? AppColors.brand : Colors.grey.shade300,
                       border: Border.all(color: Colors.grey.shade400),
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -749,9 +814,9 @@ class _ModesPage extends StatelessWidget {
           ),
         ],
       ),
-      title: 'SIMPLE OR WITH TIMES\nYOUR CHOICE, ANY TIME',
+      title: 'SCHEDULING MODE\nAND OTHER SETTINGS',
       body:
-          'Simple mode schedules by day. With Times adds up to three prayer times a day. Switch whenever you like — your stored times are preserved.\n\nSettings also holds your prayer times, message text size, and this introduction. Help, under Menu Items, explains everything in full.',
+          'There are two scheduling options: Simple & With Times. You choose days of the week for both, and up to 3 times per day for With Times. You can switch between them without losing times you have selected. Turning on the Auto Schedule setting causes Home Screen shortcuts to use defaults to schedule Prayer Items. The Display Mode setting allows you to use or override the device (system) specified color scheme.',
     );
   }
 }

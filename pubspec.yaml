@@ -1,7 +1,7 @@
 name: prayandshare
 description: "PrayAndShare prayer list."
 publish_to: 'none'
-version: 1.0.0+100
+version: 1.0.0+105
 
 environment:
   sdk: ^3.11.4
@@ -28,3 +28,4 @@ flutter:
     - assets/icon/prayandshare_icon.png
     - assets/icon/praying_hands_white.png
     - assets/icon/praying_hands_purple.png
+    - assets/icon/solutionwise_icon_mobile_apps.PNG
