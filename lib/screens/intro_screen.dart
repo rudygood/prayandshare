@@ -142,8 +142,8 @@ class _IntroScreenState extends State<IntroScreen> {
                             final active = i == _page;
                             return AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
-                              margin: const EdgeInsets.symmetric(horizontal: 4),
-                              width: active ? 20 : 8,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              width: active ? 16 : 8,
                               height: 8,
                               decoration: BoxDecoration(
                                 color: active
@@ -431,7 +431,7 @@ class _TabsPage extends StatelessWidget {
                     'Three lists: 1) master list of your Prayer Items, 2) circle Prayer Items (Shared & Adopted), 3) archived (inactive) Prayer Items.'),
                 _section('Prayer Circles',
                     'PrayAndShare groups you created or joined, with whom you share Prayer Items and Notes & Updates.'),
-                _section('Menu Items', 'Things to make PrayAndShare support your prayer life: Profile, Settings, Help, About.'),
+                _section('Menu Items', 'Support features: Profile, Settings, Help, About.'),
               ],
             ),
           ),
@@ -561,14 +561,14 @@ class _QuickCapturePage extends StatelessWidget {
           Column(
             children: [
               Image.asset('assets/icon/prayandshare_icon.png',
-                  width: 64, height: 64),
+                  width: 50, height: 50),
               const SizedBox(height: 4),
-              const Text('Long-press\napp icon',
+              const Text('Long\npress\napp\nicon',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: _inkSoft)),
             ],
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 6),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -762,7 +762,7 @@ class _ModesPage extends StatelessWidget {
             ),
           ),
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
+            padding: EdgeInsets.symmetric(vertical: 6),
             child: Divider(color: AppColors.brand, thickness: 2, height: 2),
           ),
           Row(
@@ -778,7 +778,7 @@ class _ModesPage extends StatelessWidget {
             ],
           ),
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
+            padding: EdgeInsets.symmetric(vertical: 6),
             child: Divider(color: AppColors.brand, thickness: 2, height: 2),
           ),
           const Text('DISPLAY MODE',
@@ -816,7 +816,7 @@ class _ModesPage extends StatelessWidget {
       ),
       title: 'SCHEDULING MODE\nAND OTHER SETTINGS',
       body:
-          'There are two scheduling options: Simple & With Times. You choose days of the week for both, and up to 3 times per day for With Times. You can switch between them without losing times you have selected. Turning on the Auto Schedule setting causes Home Screen shortcuts to use defaults to schedule Prayer Items. The Display Mode setting allows you to use or override the device (system) specified color scheme.',
+          'There are two scheduling options: Simple - days only or With Times - up to 3 times per day. Times preserved when switching between these options. Turning on the Auto Schedule causes Home Screen shortcuts to use defaults to schedule Prayer Items. Display Mode setting allows override of system setting.',
     );
   }
 }
