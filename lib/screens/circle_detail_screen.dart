@@ -5,6 +5,7 @@ import '../data/repositories.dart';
 import '../models/prayer_models.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_header_title.dart';
+import '../widgets/profile_avatar.dart';
 import 'circle_invitations_screen.dart';
 
 class CircleDetailScreen extends StatefulWidget {
@@ -13,12 +14,14 @@ class CircleDetailScreen extends StatefulWidget {
     required this.uid,
     required this.authorName,
     required this.names,
+    required this.photos,
     required this.circleId,
   });
 
   final String uid;
   final String authorName;
   final Map<String, String> names;
+  final Map<String, String> photos;
   final String circleId;
 
   @override
@@ -177,6 +180,11 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
                     child: Row(
                       children: [
+                        ProfileAvatar(
+                          name: _memberName(memberId),
+                          photoUrl: widget.photos[memberId],
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: InkWell(
                             onTap: memberId == widget.uid

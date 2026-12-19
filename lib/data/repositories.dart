@@ -764,6 +764,58 @@ class ProfileRepository {
     }
   }
 
+  /// Record (or clear, with null) the user's profile photo URL on
+  /// their public profile, where member cards read it.
+  Future<void> savePhotoUrl(String uid, String? photoUrl) async {
+    await _db.collection(FirestorePaths.publicProfiles).doc(uid).set({
+      'photoUrl': photoUrl,
+      'modifiedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Live profile photo URLs for the given users, from their public
+  /// profiles. Emits a uid-to-URL map (missing when no photo).
+  Stream<Map<String, String>> watchPhotos(Set<String> uids) {
+    final ids = uids.where((id) => id.isNotEmpty).toList();
+    if (ids.isEmpty) return Stream.value(const {});
+    final chunks = <List<String>>[];
+    for (var i = 0; i < ids.length; i += 30) {
+      chunks.add(ids.sublist(i, i + 30 > ids.length ? ids.length : i + 30));
+    }
+    final latest = List<Map<String, String>>.filled(chunks.length, const {});
+    late StreamController<Map<String, String>> controller;
+    final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    controller = StreamController<Map<String, String>>(
+      onListen: () {
+        for (var i = 0; i < chunks.length; i++) {
+          final index = i;
+          subs.add(
+            _db
+                .collection(FirestorePaths.publicProfiles)
+                .where(FieldPath.documentId, whereIn: chunks[index])
+                .snapshots()
+                .listen((snap) {
+              latest[index] = {
+                for (final doc in snap.docs)
+                  if ((doc.data()['photoUrl'] as String?)?.isNotEmpty ?? false)
+                    doc.id: doc.data()['photoUrl'] as String,
+              };
+              if (!controller.isClosed) {
+                controller.add({for (final part in latest) ...part});
+              }
+            }, onError: controller.addError),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final sub in subs) {
+          await sub.cancel();
+        }
+      },
+    );
+    return controller.stream;
+  }
+
   /// Live display names for the given users, from their public profiles.
   /// Emits a uid-to-name map whenever any of them changes.
   Stream<Map<String, String>> watchNames(Set<String> uids) {

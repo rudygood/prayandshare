@@ -140,6 +140,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
   String _namesKey = '';
   Stream<Map<String, String>>? _namesStream;
+  String? _photosKey;
+  Stream<Map<String, String>>? _photosStream;
 
   /// Live display names for me and my circle members, memoized so the
   /// stream is only rebuilt when the member set actually changes.
@@ -157,6 +159,22 @@ class _HomeScreenState extends State<HomeScreen> {
       _namesStream = ProfileRepository(db).watchNames(uids);
     }
     return _namesStream!;
+  }
+
+  Stream<Map<String, String>> _watchPhotos(
+    FirebaseFirestore db,
+    List<PrayerCircle> circles,
+  ) {
+    final uids = <String>{
+      widget.uid,
+      for (final circle in circles) ...circle.memberIds,
+    };
+    final key = (uids.toList()..sort()).join(',');
+    if (key != _photosKey || _photosStream == null) {
+      _photosKey = key;
+      _photosStream = ProfileRepository(db).watchPhotos(uids);
+    }
+    return _photosStream!;
   }
 
   @override
@@ -225,6 +243,11 @@ class _HomeScreenState extends State<HomeScreen> {
               stream: _watchNames(db, circles),
               builder: (context, namesSnapshot) {
                 final names = namesSnapshot.data ?? const <String, String>{};
+                return StreamBuilder<Map<String, String>>(
+                  stream: _watchPhotos(db, circles),
+                  builder: (context, photosSnapshot) {
+                    final photos =
+                        photosSnapshot.data ?? const <String, String>{};
                 final screens = [
                   DailyScreen(
                     uid: widget.uid,
@@ -253,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     recencyThresholdHours: recency,
                     commentFontSize: commentFontSize,
                   ),
-                  CirclesScreen(uid: widget.uid, authorName: authorName, names: names, email: widget.email),
+                  CirclesScreen(uid: widget.uid, authorName: authorName, names: names, photos: photos, email: widget.email),
                   MoreMenuScreen(
                     uid: widget.uid,
                     email: widget.email,
@@ -262,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onDeleteAccount: widget.onDeleteAccount,
                   ),
                 ];
-                return Scaffold(
+                    return Scaffold(
               body: screens[_currentIndex],
               bottomNavigationBar: NavigationBar(
                 height: 44,
@@ -288,6 +311,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'Menu Items'),
                 ],
               ),
+                );
+                  },
                 );
               },
             );

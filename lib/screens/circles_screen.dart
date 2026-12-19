@@ -11,12 +11,14 @@ class CirclesScreen extends StatelessWidget {
     required this.uid,
     required this.authorName,
     required this.names,
+    required this.photos,
     required this.email,
   });
 
   final String uid;
   final String authorName;
   final Map<String, String> names;
+  final Map<String, String> photos;
   final String email;
 
   Future<String?> _askCircleName(BuildContext context) async {
@@ -224,6 +226,7 @@ class CirclesScreen extends StatelessWidget {
           uid: uid,
           authorName: authorName,
           names: names,
+          photos: photos,
           circleId: circleId,
         ),
       ),
