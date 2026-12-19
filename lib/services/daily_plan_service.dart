@@ -66,6 +66,31 @@ class DailyPlanService {
         );
       }
 
+      // Before/after days around an Event Prayer: plain daily
+      // entries under an 'Event Prayer' heading, at no prayer time,
+      // so they do not shift the user's normal rhythm in either mode.
+      if (eventTime != null &&
+          normalizeDate(eventTime.toLocal()) != target &&
+          (schedule.eventDaysBefore > 0 || schedule.eventDaysAfter > 0)) {
+        final eventDay = normalizeDate(eventTime.toLocal());
+        final offset = target.difference(eventDay).inDays;
+        if (offset >= -schedule.eventDaysBefore &&
+            offset <= schedule.eventDaysAfter) {
+          instances.add(
+            DailyInstance(
+              uniqueId: '${schedule.id}_event_surround',
+              topicId: topic.id,
+              scheduleId: schedule.id,
+              title: topic.title,
+              part: DayPart.specific,
+              effectiveTime: const TimeOfDay(hour: 0, minute: 0),
+              displayTime: 'Event Prayer',
+              isEventSurround: true,
+            ),
+          );
+        }
+      }
+
       if (eventTime != null && normalizeDate(eventTime.toLocal()) == target) {
         final local = eventTime.toLocal();
         final time = TimeOfDay.fromDateTime(local);
@@ -94,12 +119,18 @@ class DailyPlanService {
   Map<String, List<DailyInstance>> groupInstances(List<DailyInstance> instances,
       {bool simpleMode = false}) {
     if (simpleMode) {
-      // Day entries first (alphabetical), then timed events by time.
+      // Day entries first (alphabetical), then event before/after
+      // days, then timed events by time.
       final day = instances.where((i) => i.displayTime.isEmpty).toList()
         ..sort((a, b) => a.title.compareTo(b.title));
-      final events = instances.where((i) => i.displayTime.isNotEmpty).toList();
+      final surround = instances.where((i) => i.isEventSurround).toList()
+        ..sort((a, b) => a.title.compareTo(b.title));
+      final events = instances
+          .where((i) => i.displayTime.isNotEmpty && !i.isEventSurround)
+          .toList();
       return {
         if (day.isNotEmpty) '': day,
+        if (surround.isNotEmpty) 'Event Prayer': surround,
         for (final event in events) event.displayTime: [event],
       };
     }

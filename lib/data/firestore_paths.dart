@@ -9,5 +9,7 @@ class FirestorePaths {
   static String notes(String topicId) => '$topics/$topicId/notes';
   static String adopters(String topicId) => '$topics/$topicId/adopters';
   static String members(String circleId) => '$circles/$circleId/members';
+  static String suggestions(String circleId) =>
+      '$circles/$circleId/suggestions';
   static String completions(String uid) => '$users/$uid/completions';
 }

@@ -21,13 +21,18 @@ class CirclesScreen extends StatelessWidget {
   final Map<String, String> photos;
   final String email;
 
-  Future<String?> _askCircleName(BuildContext context) async {
-    final controller = TextEditingController();
+  Future<String?> _askCircleName(
+    BuildContext context, {
+    String title = 'Create Circle',
+    String action = 'CREATE',
+    String initial = '',
+  }) async {
+    final controller = TextEditingController(text: initial);
     return showDialog<String>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Create Circle'),
+          title: Text(title),
           content: TextField(
             controller: controller,
             decoration: const InputDecoration(labelText: 'Circle name'),
@@ -37,7 +42,7 @@ class CirclesScreen extends StatelessWidget {
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('CANCEL')),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('CREATE'),
+              child: Text(action),
             ),
           ],
         );
@@ -65,6 +70,49 @@ class CirclesScreen extends StatelessWidget {
               content: Text('The circle could not be created: $detail'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+              ],
+            );
+          },
+        );
+      }
+    }
+  }
+
+  Future<void> _renameCircle(
+    BuildContext context,
+    String circleId,
+    String currentName,
+  ) async {
+    final name = await _askCircleName(
+      context,
+      title: 'Rename Circle',
+      action: 'SAVE',
+      initial: currentName,
+    );
+    if (name == null || name.isEmpty || name == currentName) return;
+    try {
+      await CircleRepository(FirebaseFirestore.instance)
+          .renameCircle(circleId, name);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Circle renamed to "$name".')),
+        );
+      }
+    } catch (e) {
+      final detail = e is FirebaseException ? e.code : e.toString();
+      if (context.mounted) {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Could Not Rename Circle'),
+              content: Text('The circle could not be renamed: $detail'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('OK'),
+                ),
               ],
             );
           },
@@ -296,6 +344,10 @@ class CirclesScreen extends StatelessWidget {
             itemBuilder: (context, index) {
               final data = circles[index].data();
               final memberIds = (data['memberIds'] as List<dynamic>? ?? []);
+              final adminIds = (data['adminIds'] as List<dynamic>? ?? []);
+              final canRename =
+                  data['ownerId'] == uid || adminIds.contains(uid);
+              final circleName = data['name'] as String? ?? '';
               return Card(
                 margin: const EdgeInsets.only(bottom: 6),
                 child: ListTile(
@@ -305,12 +357,39 @@ class CirclesScreen extends StatelessWidget {
                   minTileHeight: 0,
                   visualDensity: VisualDensity.compact,
                   title: Text(
-                    data['name'] as String? ?? '',
+                    circleName,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
-                  subtitle: Text(
-                    '${memberIds.length} Members',
-                    style: TextStyle(fontSize: 12, color: theme.colorScheme.primary, fontWeight: FontWeight.bold),
+                  subtitle: Row(
+                    children: [
+                      Text(
+                        '${memberIds.length} Members',
+                        style: TextStyle(fontSize: 12, color: theme.colorScheme.primary, fontWeight: FontWeight.bold),
+                      ),
+                      const Spacer(),
+                      if (canRename)
+                        IconButton(
+                          tooltip: 'Rename circle',
+                          icon: Icon(
+                            Icons.edit,
+                            size: 20,
+                            color: theme.colorScheme.primary,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 36,
+                            height: 28,
+                          ),
+                          style: IconButton.styleFrom(
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => _renameCircle(
+                            context,
+                            circles[index].id,
+                            circleName,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               );

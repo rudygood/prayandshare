@@ -121,4 +121,62 @@ void main() {
     expect(instances, hasLength(1));
     expect(instances.single.displayTime, isNotEmpty);
   });
+
+  test('event before/after days appear as surround entries', () {
+    final service = DailyPlanService();
+    final topic = PrayerTopic(
+      id: 'ev2',
+      ownerId: 'me',
+      origAuthorName: 'Me',
+      title: 'Surgery',
+      eventDateTime: DateTime(2026, 12, 20, 9),
+      eventDaysBefore: 2,
+      eventDaysAfter: 3,
+    );
+    final schedule = PrayerSchedule(
+      id: 'evs2',
+      topicId: 'ev2',
+      userId: 'me',
+      times: const [],
+      recurrenceType: RecurrenceType.specificDays,
+      specificWeekDays: const [1, 2, 3, 4, 5, 6, 7],
+      startDate: DateTime(2026, 12, 18),
+      endDate: DateTime(2026, 12, 23),
+      eventDateTime: DateTime(2026, 12, 20, 9),
+      eventDaysBefore: 2,
+      eventDaysAfter: 3,
+    );
+    for (final day in [18, 19, 21, 22, 23]) {
+      final instances = service.instancesForDate(
+        date: DateTime(2026, 12, day),
+        topics: [topic],
+        schedules: [schedule],
+        dayPartTimes: defaultDayPartTimes,
+      );
+      expect(instances, hasLength(1), reason: 'Dec $day');
+      expect(instances.single.isEventSurround, isTrue);
+      expect(
+        service.groupInstances(instances).keys,
+        ['Event Prayer'],
+      );
+    }
+    // Outside the window: nothing. Event day: timed entry only.
+    expect(
+      service.instancesForDate(
+        date: DateTime(2026, 12, 17),
+        topics: [topic],
+        schedules: [schedule],
+        dayPartTimes: defaultDayPartTimes,
+      ),
+      isEmpty,
+    );
+    final eventDay = service.instancesForDate(
+      date: DateTime(2026, 12, 20),
+      topics: [topic],
+      schedules: [schedule],
+      dayPartTimes: defaultDayPartTimes,
+    );
+    expect(eventDay, hasLength(1));
+    expect(eventDay.single.isEventSurround, isFalse);
+  });
 }

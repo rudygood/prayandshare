@@ -63,6 +63,14 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
       '&body=${Uri.encodeComponent(body)}',
     );
     final launched = await launchUrl(uri);
+    if (launched && mounted && _lastCode == code) {
+      // The invitation is on its way; clear the code block from
+      // the Invite tab. It remains on Pending if needed again.
+      setState(() {
+        _lastCode = null;
+        _lastCodeEmail = null;
+      });
+    }
     if (!launched && mounted) {
       await _showError(
         'Could Not Open Mail',
@@ -114,6 +122,13 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
         inviterName: widget.authorName,
         email: email,
       );
+      // The invite exists now, so any queued suggestion for this
+      // email has been processed and leaves the queue.
+      try {
+        await _repo.deleteSuggestionsForEmail(widget.circle.id, email);
+      } catch (_) {
+        // Best effort: a leftover suggestion can be deleted by hand.
+      }
       if (!mounted) return;
       setState(() {
         _lastCode = code;
@@ -134,7 +149,8 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
     return 'Expires ${expires.month}/${expires.day}/${expires.year}';
   }
 
-  Widget _tabButton(String label, int index, ThemeData theme) {
+  Widget _tabButton(String label, int index, ThemeData theme,
+      {int badgeCount = 0}) {
     final isActive = _selectedTabIndex == index;
     final isDark = theme.brightness == Brightness.dark;
     final bgColor = isActive
@@ -171,6 +187,25 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                   color: textColor,
                 ),
               ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade700,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -197,6 +232,45 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 24),
       children: [
         _sectionHeader('Invite Members by Email'),
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: _repo.watchSuggestions(widget.circle.id),
+          builder: (context, suggestionSnapshot) {
+            final count = suggestionSnapshot.data?.docs.length ?? 0;
+            if (count == 0) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton(
+                  onPressed: _showSuggestions,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Suggestions'),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade700,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '$count',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
         Card(
           margin: const EdgeInsets.only(bottom: 6),
           child: Padding(
@@ -408,6 +482,128 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
         );
       },
     );
+  }
+
+  Future<void> _showSuggestions() async {
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Member Suggestions'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: _repo.watchSuggestions(widget.circle.id),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Text(
+                    'Could not load suggestions: ${snapshot.error}',
+                    style: const TextStyle(color: Colors.red),
+                  );
+                }
+                final suggestions = (snapshot.data?.docs ?? [])
+                    .map(suggestionFromDoc)
+                    .toList()
+                  ..sort(
+                    (a, b) => (a.createdAt ?? DateTime(2100))
+                        .compareTo(b.createdAt ?? DateTime(2100)),
+                  );
+                if (suggestions.isEmpty) {
+                  return const Text('No member suggestions.');
+                }
+                return ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final suggestion in suggestions)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          suggestion.emailLower,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          suggestion.origSuggesterName.isEmpty
+                              ? 'Suggested by a member'
+                              : 'Suggested by ${suggestion.origSuggesterName}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ElevatedButton(
+                              onPressed: () {
+                                // Fill the invite email. The
+                                // suggestion stays queued until an
+                                // invite is actually created for it
+                                // or it is deleted here.
+                                setState(() {
+                                  _emailController.text =
+                                      suggestion.emailLower;
+                                  _selectedTabIndex = 0;
+                                });
+                                Navigator.pop(dialogContext);
+                              },
+                              child: const Text('Process'),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete suggestion',
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.red,
+                              ),
+                              onPressed: () =>
+                                  _deleteSuggestion(suggestion),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('CLOSE'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteSuggestion(MemberSuggestion suggestion) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete Suggestion?'),
+          content: Text(
+            'The suggestion of ${suggestion.emailLower} will be removed.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('CANCEL'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('DELETE'),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true) return;
+    try {
+      await _repo.deleteSuggestion(widget.circle.id, suggestion.id);
+    } catch (e) {
+      await _showError('Could Not Delete Suggestion', e);
+    }
   }
 
   @override

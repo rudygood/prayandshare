@@ -15,6 +15,8 @@ class PrayerTopic {
     this.sourceCircleId,
     this.recommendedTime,
     this.eventDateTime,
+    this.eventDaysBefore = 0,
+    this.eventDaysAfter = 0,
     this.deletedAt,
     this.createdAt,
     this.modifiedAt,
@@ -44,6 +46,11 @@ class PrayerTopic {
   final String? sourceCircleId;
   final TopicTime? recommendedTime;
   final DateTime? eventDateTime;
+
+  /// Days before/after the event to also pray (0-7 each). Part of
+  /// the occasion, so an adopter inherits them with the event.
+  final int eventDaysBefore;
+  final int eventDaysAfter;
   final DateTime? deletedAt;
   final DateTime? createdAt;
   final DateTime? modifiedAt;
@@ -65,6 +72,8 @@ class PrayerSchedule {
     required this.startDate,
     this.endDate,
     this.eventDateTime,
+    this.eventDaysBefore = 0,
+    this.eventDaysAfter = 0,
     this.isArchived = false,
     this.deletedAt,
   });
@@ -78,6 +87,8 @@ class PrayerSchedule {
   final DateTime startDate;
   final DateTime? endDate;
   final DateTime? eventDateTime;
+  final int eventDaysBefore;
+  final int eventDaysAfter;
   final bool isArchived;
   final DateTime? deletedAt;
 }
@@ -152,6 +163,24 @@ class CircleInvite {
       expiresAt != null && expiresAt!.isBefore(DateTime.now());
 }
 
+/// A member's suggestion that someone be invited to a circle.
+/// Owner/admins process the queue from Circle Invitations.
+class MemberSuggestion {
+  const MemberSuggestion({
+    required this.id,
+    required this.emailLower,
+    required this.suggestedBy,
+    required this.origSuggesterName,
+    this.createdAt,
+  });
+
+  final String id;
+  final String emailLower;
+  final String suggestedBy;
+  final String origSuggesterName;
+  final DateTime? createdAt;
+}
+
 class UserProfile {
   const UserProfile({
     required this.uid,
@@ -183,6 +212,7 @@ class DailyInstance {
     required this.part,
     required this.effectiveTime,
     required this.displayTime,
+    this.isEventSurround = false,
   });
 
   final String uniqueId;
@@ -192,4 +222,8 @@ class DailyInstance {
   final DayPart part;
   final TimeOfDay effectiveTime;
   final String displayTime;
+
+  /// A before/after day around an Event Prayer, shown under an
+  /// 'Event Prayer' heading rather than at a prayer time.
+  final bool isEventSurround;
 }

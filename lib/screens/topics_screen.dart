@@ -74,7 +74,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
     final days = _formatDaysDisplay(schedule.specificWeekDays);
     if (event != null) {
       final local = event.toLocal();
-      return 'Event ${formatShortDate(local)} ${formatClock(local)} ${local.timeZoneName}';
+      final before = schedule.eventDaysBefore;
+      final after = schedule.eventDaysAfter;
+      final surround = (before > 0 || after > 0)
+          ? '$before<days>$after'
+          : '';
+      return 'Event ${formatShortDate(local)} ${formatClock(local)} '
+          '${local.timeZoneName}'
+          '${surround.isEmpty ? '' : ' · $surround'}';
     }
     if (widget.simpleMode || schedule.times.isEmpty) return days;
     return '$days (${schedule.times.map((t) => t.label).join(', ')})';

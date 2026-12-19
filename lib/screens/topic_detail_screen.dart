@@ -68,6 +68,8 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
   DateTime? _startDate;
   DateTime? _endDate;
   DateTime? _eventDateTime;
+  int _eventDaysBefore = 0;
+  int _eventDaysAfter = 0;
   bool _isDirty = false;
   String? _revealedNoteId;
   bool _isSaving = false;
@@ -84,6 +86,12 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       _titleController.text = widget.topic!.title;
       _selectedCircleId = widget.topic!.circleId;
       _eventDateTime = widget.topic!.eventDateTime ?? widget.schedule?.eventDateTime;
+      // Before/after counts are part of the occasion: an adopter
+      // inherits the author's, then may adjust their own schedule.
+      _eventDaysBefore =
+          widget.schedule?.eventDaysBefore ?? widget.topic!.eventDaysBefore;
+      _eventDaysAfter =
+          widget.schedule?.eventDaysAfter ?? widget.topic!.eventDaysAfter;
     }
     // A new item starts with no days and no time, so it can be saved
     // unscheduled as-is. Choosing the first day fills in the default
@@ -200,6 +208,24 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       );
       return;
     }
+    // Event before/after rides the existing structure: all days
+    // set, date range spanning the window, no prayer times. The
+    // numbers simply set those values.
+    final hasSurround = _eventDateTime != null &&
+        (_eventDaysBefore > 0 || _eventDaysAfter > 0);
+    final eventDay = _eventDateTime == null
+        ? null
+        : DateTime(
+            _eventDateTime!.year, _eventDateTime!.month, _eventDateTime!.day);
+    final saveTimes = hasSurround ? <TopicTime>[] : filteredTimes;
+    final saveDays =
+        hasSurround ? [1, 2, 3, 4, 5, 6, 7] : _specificWeekDays;
+    final saveStart = hasSurround
+        ? eventDay!.subtract(Duration(days: _eventDaysBefore))
+        : _startDate;
+    final saveEnd = hasSurround
+        ? eventDay!.add(Duration(days: _eventDaysAfter))
+        : _endDate;
     if (!_isNew && _isOwner && _selectedCircleId != widget.topic!.circleId) {
       final home = widget.topic!.origCircleId;
       if (home != null && _selectedCircleId != null && _selectedCircleId != home) {
@@ -220,11 +246,13 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
           uid: widget.uid,
           topicId: widget.topic!.id,
           circleId: widget.topic!.circleId,
-          times: filteredTimes,
-          specificWeekDays: _specificWeekDays,
-          startDate: _startDate,
-          endDate: _endDate,
+          times: saveTimes,
+          specificWeekDays: saveDays,
+          startDate: saveStart,
+          endDate: saveEnd,
           eventDateTime: _eventDateTime,
+          eventDaysBefore: _eventDaysBefore,
+          eventDaysAfter: _eventDaysAfter,
         );
         _isDirty = false;
         if (mounted) Navigator.pop(context);
@@ -250,11 +278,13 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                 .where((c) => c.id == _selectedCircleId)
                 .map((c) => c.name)
                 .firstOrNull,
-        times: filteredTimes,
-        specificWeekDays: _specificWeekDays,
-        startDate: _startDate,
-        endDate: _endDate,
+        times: saveTimes,
+        specificWeekDays: saveDays,
+        startDate: saveStart,
+        endDate: saveEnd,
         eventDateTime: _eventDateTime,
+        eventDaysBefore: _eventDaysBefore,
+        eventDaysAfter: _eventDaysAfter,
         topicId: widget.topic?.id,
         scheduleId: widget.schedule?.id,
         initialNote: _descriptionController.text,
@@ -1122,6 +1152,24 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         ),
         const SizedBox(height: 6),
         _sectionFrame(label: 'Event Prayer (optional)', child: _eventPicker()),
+        if (_eventDateTime != null) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(child: _eventDaysDropdown('Days before', true)),
+              const SizedBox(width: 6),
+              Expanded(child: _eventDaysDropdown('Days after', false)),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'Also pray on the days before and after the event. '
+              'Those days appear in Daily Prayers at no set time.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ),
+        ],
         const SizedBox(height: 6),
         _sectionFrame(
           label: 'Schedule Days',
@@ -1327,6 +1375,7 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
             pickedTime.hour,
             pickedTime.minute,
           );
+          _applyEventSurroundRange();
           _isDirty = true;
         });
       },
@@ -1360,6 +1409,8 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
               InkWell(
                 onTap: () => setState(() {
                   _eventDateTime = null;
+                  _eventDaysBefore = 0;
+                  _eventDaysAfter = 0;
                   _isDirty = true;
                 }),
                 child: const Icon(Icons.close, size: 14, color: Colors.grey),
@@ -1367,6 +1418,58 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Fill the Date Range fields from the event window as soon as
+  /// the before/after days are chosen, so what will be saved is
+  /// visible on the form. Clearing both counts clears the range.
+  void _applyEventSurroundRange() {
+    if (_eventDateTime == null) return;
+    if (_eventDaysBefore == 0 && _eventDaysAfter == 0) {
+      _startDate = null;
+      _endDate = null;
+      return;
+    }
+    final eventDay = DateTime(
+        _eventDateTime!.year, _eventDateTime!.month, _eventDateTime!.day);
+    _startDate = eventDay.subtract(Duration(days: _eventDaysBefore));
+    _endDate = eventDay.add(Duration(days: _eventDaysAfter));
+  }
+
+  Widget _eventDaysDropdown(String label, bool isBefore) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label.toUpperCase(), style: AppText.sectionLabel),
+        const SizedBox(height: 4),
+        DropdownButtonFormField<int>(
+          value: isBefore ? _eventDaysBefore : _eventDaysAfter,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            isDense: true,
+            contentPadding:
+                EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          ),
+          items: [
+            for (var days = 0; days <= 7; days++)
+              DropdownMenuItem<int>(
+                value: days,
+                child: Text('$days', style: const TextStyle(fontSize: 14)),
+              ),
+          ],
+          onChanged: (value) => setState(() {
+            if (isBefore) {
+              _eventDaysBefore = value ?? 0;
+            } else {
+              _eventDaysAfter = value ?? 0;
+            }
+            _applyEventSurroundRange();
+            _isDirty = true;
+          }),
+        ),
+      ],
     );
   }
 

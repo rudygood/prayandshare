@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../data/repositories.dart';
 import '../models/prayer_models.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
 import '../widgets/app_header_title.dart';
 import '../widgets/profile_avatar.dart';
 import 'circle_invitations_screen.dart';
@@ -89,6 +90,92 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
     return result ?? false;
   }
 
+  Future<void> _suggestMember(PrayerCircle circle) async {
+    final controller = TextEditingController();
+    final email = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Member Suggestion'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Suggest someone for "${circle.name}". The circle '
+                'owner and admins will see the suggestion and can '
+                'send an invitation.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                style: AppText.email,
+                decoration: const InputDecoration(
+                  labelText: 'Email address',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('CANCEL'),
+            ),
+            ElevatedButton(
+              onPressed: () =>
+                  Navigator.pop(context, controller.text.trim()),
+              child: const Text('SUGGEST'),
+            ),
+          ],
+        );
+      },
+    );
+    if (email == null || email.isEmpty) return;
+    if (!email.contains('@') || !email.contains('.')) {
+      await _showError(
+        'Member Suggestion',
+        StateError('Enter the email address of the person you are suggesting.'),
+      );
+      return;
+    }
+    try {
+      await _repo.addSuggestion(
+        circleId: circle.id,
+        uid: widget.uid,
+        suggesterName: widget.authorName,
+        email: email,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Member suggestion sent.')),
+        );
+      }
+    } catch (e) {
+      await _showError('Could Not Send Suggestion', e);
+    }
+  }
+
+  Widget _suggestionBadge(int count) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: Colors.amber.shade700,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        '$count',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -155,20 +242,37 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                     ),
                     const Spacer(),
                     if (canManage)
-                      ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CircleInvitationsScreen(
-                                uid: widget.uid,
-                                authorName: widget.authorName,
-                                circle: circle,
+                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: _repo.watchSuggestions(circle.id),
+                        builder: (context, suggestionSnapshot) {
+                          final count =
+                              suggestionSnapshot.data?.docs.length ?? 0;
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ElevatedButton(
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          CircleInvitationsScreen(
+                                            uid: widget.uid,
+                                            authorName: widget.authorName,
+                                            circle: circle,
+                                          ),
+                                    ),
+                                  );
+                                },
+                                child: const Text('Invitations'),
                               ),
-                            ),
+                              if (count > 0) ...[
+                                const SizedBox(width: 6),
+                                _suggestionBadge(count),
+                              ],
+                            ],
                           );
                         },
-                        child: const Text('Invitations'),
                       ),
                   ],
                 ),
@@ -225,6 +329,13 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                     ),
                   ),
                 ),
+              const SizedBox(height: 12),
+              Center(
+                child: ElevatedButton(
+                  onPressed: () => _suggestMember(circle),
+                  child: const Text('Member Suggestion'),
+                ),
+              ),
             ],
           );
         },

@@ -31,6 +31,8 @@ PrayerTopic topicFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
         ? TopicTime.fromMap(Map<String, dynamic>.from(data['recommendedTime'] as Map))
         : null,
     eventDateTime: (data['eventDateTime'] as Timestamp?)?.toDate(),
+    eventDaysBefore: data['eventDaysBefore'] as int? ?? 0,
+    eventDaysAfter: data['eventDaysAfter'] as int? ?? 0,
     deletedAt: (data['deletedAt'] as Timestamp?)?.toDate(),
     createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
     modifiedAt: (data['modifiedAt'] as Timestamp?)?.toDate(),
@@ -71,6 +73,8 @@ PrayerSchedule scheduleFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     startDate: (data['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
     endDate: (data['endDate'] as Timestamp?)?.toDate(),
     eventDateTime: (data['eventDateTime'] as Timestamp?)?.toDate(),
+    eventDaysBefore: data['eventDaysBefore'] as int? ?? 0,
+    eventDaysAfter: data['eventDaysAfter'] as int? ?? 0,
     isArchived: data['isArchived'] as bool? ?? false,
     deletedAt: (data['deletedAt'] as Timestamp?)?.toDate(),
   );
@@ -159,6 +163,19 @@ CircleInvite inviteFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
   );
 }
 
+MemberSuggestion suggestionFromDoc(
+  DocumentSnapshot<Map<String, dynamic>> doc,
+) {
+  final data = doc.data() ?? {};
+  return MemberSuggestion(
+    id: doc.id,
+    emailLower: data['emailLower'] as String? ?? '',
+    suggestedBy: data['suggestedBy'] as String? ?? '',
+    origSuggesterName: data['origSuggesterName'] as String? ?? '',
+    createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+  );
+}
+
 class TopicRepository {
   TopicRepository(this._db);
 
@@ -213,6 +230,8 @@ class TopicRepository {
     required DateTime? startDate,
     required DateTime? endDate,
     required DateTime? eventDateTime,
+    int eventDaysBefore = 0,
+    int eventDaysAfter = 0,
     String? topicId,
     String? scheduleId,
     String? initialNote,
@@ -235,6 +254,8 @@ class TopicRepository {
       'eventDateTime': eventDateTime == null
           ? null
           : Timestamp.fromDate(eventDateTime.toUtc()),
+      'eventDaysBefore': eventDateTime == null ? 0 : eventDaysBefore,
+      'eventDaysAfter': eventDateTime == null ? 0 : eventDaysAfter,
       'modifiedAt': FieldValue.serverTimestamp(),
       if (topicId == null) 'createdAt': FieldValue.serverTimestamp(),
       if (topicId == null) 'sourceTopicId': null,
@@ -251,6 +272,8 @@ class TopicRepository {
       'eventDateTime': eventDateTime == null
           ? null
           : Timestamp.fromDate(eventDateTime.toUtc()),
+      'eventDaysBefore': eventDateTime == null ? 0 : eventDaysBefore,
+      'eventDaysAfter': eventDateTime == null ? 0 : eventDaysAfter,
       'isArchived': false,
       'modifiedAt': FieldValue.serverTimestamp(),
       if (scheduleId == null) 'createdAt': FieldValue.serverTimestamp(),
@@ -328,6 +351,8 @@ class ScheduleRepository {
     required DateTime? startDate,
     required DateTime? endDate,
     required DateTime? eventDateTime,
+    int eventDaysBefore = 0,
+    int eventDaysAfter = 0,
   }) async {
     final batch = _db.batch();
     batch.set(_db.collection(FirestorePaths.schedules).doc(), {
@@ -341,6 +366,8 @@ class ScheduleRepository {
       'eventDateTime': eventDateTime == null
           ? null
           : Timestamp.fromDate(eventDateTime.toUtc()),
+      'eventDaysBefore': eventDateTime == null ? 0 : eventDaysBefore,
+      'eventDaysAfter': eventDateTime == null ? 0 : eventDaysAfter,
       'isArchived': false,
       'modifiedAt': FieldValue.serverTimestamp(),
       'createdAt': FieldValue.serverTimestamp(),
@@ -694,6 +721,60 @@ class CircleRepository {
       'adminIds': FieldValue.arrayRemove([uid]),
       'modifiedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  Future<void> renameCircle(String circleId, String name) {
+    return _db.collection(FirestorePaths.circles).doc(circleId).update({
+      'name': name.trim(),
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchSuggestions(
+    String circleId,
+  ) {
+    return _db
+        .collection(FirestorePaths.suggestions(circleId))
+        .snapshots();
+  }
+
+  Future<void> addSuggestion({
+    required String circleId,
+    required String uid,
+    required String suggesterName,
+    required String email,
+  }) {
+    return _db.collection(FirestorePaths.suggestions(circleId)).doc().set({
+      'emailLower': email.trim().toLowerCase(),
+      'suggestedBy': uid,
+      'origSuggesterName': suggesterName,
+      'createdAt': FieldValue.serverTimestamp(),
+      'modifiedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteSuggestion(String circleId, String suggestionId) {
+    return _db
+        .collection(FirestorePaths.suggestions(circleId))
+        .doc(suggestionId)
+        .delete();
+  }
+
+  /// A suggestion stays queued until an invite is actually
+  /// created for that email (or it is deleted from the queue).
+  Future<void> deleteSuggestionsForEmail(
+    String circleId,
+    String email,
+  ) async {
+    final snap = await _db
+        .collection(FirestorePaths.suggestions(circleId))
+        .where('emailLower', isEqualTo: email.trim().toLowerCase())
+        .get();
+    final batch = _db.batch();
+    for (final doc in snap.docs) {
+      batch.delete(doc.reference);
+    }
+    await batch.commit();
   }
 
   Future<void> deleteCircle(String circleId) {

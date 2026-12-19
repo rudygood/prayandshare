@@ -200,6 +200,17 @@ service cloud.firestore {
             .hasOnly(['joinCode', 'modifiedAt']));
       allow delete: if isCircleOwner(circleId);
 
+      // Member suggestions: any member may suggest an email;
+      // only owner/admins see and clear the queue.
+      match /suggestions/{suggestionId} {
+        allow read: if isCircleOwner(circleId) || isCircleAdmin(circleId);
+        allow create: if isCircleMember(circleId) &&
+          request.resource.data.suggestedBy == request.auth.uid &&
+          request.resource.data.emailLower is string &&
+          request.resource.data.emailLower.size() > 3;
+        allow delete: if isCircleOwner(circleId) || isCircleAdmin(circleId);
+      }
+
       match /members/{memberId} {
         allow read: if isCircleMember(circleId);
         allow create: if isCircleOwner(circleId) || isCircleAdmin(circleId) ||
