@@ -40,9 +40,6 @@ ThemeData buildAppTheme(Brightness brightness) {
     dialogTheme: const DialogThemeData(
       alignment: Alignment.topCenter,
       insetPadding: EdgeInsets.fromLTRB(6, 12, 6, 12),
-      titlePadding: EdgeInsets.fromLTRB(6, 12, 6, 0),
-      contentPadding: EdgeInsets.fromLTRB(6, 12, 6, 0),
-      actionsPadding: EdgeInsets.fromLTRB(6, 0, 6, 6),
     ),
     textTheme: const TextTheme(
       bodySmall: TextStyle(color: Colors.black87),

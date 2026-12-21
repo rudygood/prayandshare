@@ -54,6 +54,9 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
       barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: Text(title),
           content: Text(detail),
           actions: [
@@ -72,6 +75,9 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: Text(title),
           content: Text(body),
           actions: [
@@ -96,6 +102,9 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Member Suggestion'),
           content: SizedBox(
             width: double.maxFinite,
@@ -351,6 +360,8 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
       context: context,
       builder: (context) {
         return SimpleDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
           title: Text(_memberName(widget.uid)),
           children: [
             if (!isOwner)

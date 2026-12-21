@@ -112,6 +112,9 @@ class _HomeScreenState extends State<HomeScreen> {
         final goSettings = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
+            titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+            contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+            actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16)),
             content: const Text(

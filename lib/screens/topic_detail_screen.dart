@@ -134,6 +134,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Discard Changes?'),
           content: const Text('You have unsaved changes. Are you sure you want to discard them?'),
           actions: [
@@ -357,6 +360,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: Text(title),
           scrollable: true,
           content: Text(body),
@@ -381,6 +387,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Cannot Move This Item'),
           content: Text(
             'This item was adopted by members of ${_circleName(origCircleId)}, '
@@ -404,6 +413,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Save Failed'),
           content: Text(message),
           actions: [
@@ -419,6 +431,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Select Prayer Time'),
           scrollable: true,
           content: Column(
@@ -469,6 +484,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           scrollable: true,
           title: const Text('Delete Permanently?'),
           content: const Text(
@@ -494,6 +512,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                     barrierDismissible: false,
                     builder: (context) {
                       return AlertDialog(
+                        titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                         title: const Text('Could Not Delete'),
                         content: const Text(
                           'Could not check whether other members are praying for this item. Please try again.',
@@ -515,6 +536,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                     barrierDismissible: false,
                     builder: (context) {
                       return AlertDialog(
+                        titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                         title: const Text('Cannot Delete'),
                         content: Text(
                           'Other members are praying for "${widget.topic!.title}", so it cannot be deleted.',
@@ -939,6 +963,9 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Delete Note?'),
           content: const Text('This note will be permanently deleted.'),
           actions: [

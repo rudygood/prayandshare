@@ -92,6 +92,9 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
       barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: Text(title),
           content: Text(detail),
           actions: [
@@ -458,6 +461,9 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                                   context: context,
                                   builder: (context) {
                                     return AlertDialog(
+                                      titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                                      contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                                      actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                                       title: const Text('Revoke Invite?'),
                                       content: Text(
                                         'The code for ${invite.emailLower} will '
@@ -504,6 +510,9 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Member Suggestions'),
           content: SizedBox(
             width: double.maxFinite,
@@ -606,6 +615,9 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Delete Suggestion?'),
           content: Text(
             'The suggestion of ${suggestion.emailLower} will be removed.',

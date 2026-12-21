@@ -59,6 +59,9 @@ class _IntroScreenState extends State<IntroScreen> {
     final keep = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+        contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+        actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('STOP SHOWING THIS INTRO AT APP START UP?',

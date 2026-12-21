@@ -54,6 +54,9 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
         barrierDismissible: false,
         builder: (context) {
           return AlertDialog(
+            titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+            contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+            actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
             title: const Text('Welcome to the Circle'),
             content: Text(
               'You have joined "$circleName". Its shared prayer '

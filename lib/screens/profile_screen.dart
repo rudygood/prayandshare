@@ -46,6 +46,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Name Required'),
           content: const Text(
             'Your display name cannot be empty. Other members see it on '
@@ -137,6 +140,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
+            titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+            contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+            actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
             title: const Text('Photo Failed'),
             content: Text('Could not update your profile photo: $detail'),
             actions: [

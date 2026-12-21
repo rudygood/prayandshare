@@ -763,6 +763,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           scrollable: true,
           title: const Text('Archive Item?'),
           content: Text('Are you sure you want to archive "${topic.title}"?'),
@@ -813,6 +816,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           scrollable: true,
           title: const Text('Delete Permanently?'),
           content: Text(
@@ -838,6 +844,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     barrierDismissible: false,
                     builder: (context) {
                       return AlertDialog(
+                        titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                         title: const Text('Could Not Delete'),
                         content: const Text(
                           'Could not check whether other members are praying for this item. Please try again.',
@@ -859,6 +868,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     barrierDismissible: false,
                     builder: (context) {
                       return AlertDialog(
+                        titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                        actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                         title: const Text('Cannot Delete'),
                         content: Text(
                           'Other members are praying for "${topic.title}", so it cannot be deleted.',

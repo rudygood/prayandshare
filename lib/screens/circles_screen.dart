@@ -32,6 +32,9 @@ class CirclesScreen extends StatelessWidget {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: Text(title),
           content: TextField(
             controller: controller,
@@ -66,6 +69,9 @@ class CirclesScreen extends StatelessWidget {
           barrierDismissible: false,
           builder: (context) {
             return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
               title: const Text('Could Not Create Circle'),
               content: Text('The circle could not be created: $detail'),
               actions: [
@@ -106,6 +112,9 @@ class CirclesScreen extends StatelessWidget {
           barrierDismissible: false,
           builder: (context) {
             return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
               title: const Text('Could Not Rename Circle'),
               content: Text('The circle could not be renamed: $detail'),
               actions: [
@@ -134,6 +143,9 @@ class CirclesScreen extends StatelessWidget {
           barrierDismissible: false,
           builder: (context) {
             return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
               title: const Text('Could Not Create Circle'),
               content: Text('Your circles could not be checked: $detail'),
               actions: [
@@ -155,6 +167,9 @@ class CirclesScreen extends StatelessWidget {
           barrierDismissible: false,
           builder: (context) {
             return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
               title: const Text('Circle Limit'),
               content: const Text('You can create up to 3 circles.'),
               actions: [
@@ -177,6 +192,9 @@ class CirclesScreen extends StatelessWidget {
       context: context,
       builder: (context) {
         return AlertDialog(
+          titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
           title: const Text('Join Circle'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -224,6 +242,9 @@ class CirclesScreen extends StatelessWidget {
           barrierDismissible: false,
           builder: (context) {
             return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
               title: const Text('Welcome'),
               content: Text('You have joined "$circleName".'),
               actions: [
@@ -251,6 +272,9 @@ class CirclesScreen extends StatelessWidget {
           barrierDismissible: false,
           builder: (context) {
             return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              contentPadding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+              actionsPadding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
               title: const Text('Could Not Join Circle'),
               content: Text(detail),
               actions: [
