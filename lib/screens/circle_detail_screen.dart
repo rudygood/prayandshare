@@ -97,9 +97,11 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
       builder: (context) {
         return AlertDialog(
           title: const Text('Member Suggestion'),
-          content: Column(
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 'Suggest someone for "${circle.name}". The circle '
@@ -118,6 +120,7 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
                 ),
               ),
             ],
+            ),
           ),
           actions: [
             TextButton(

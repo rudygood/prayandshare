@@ -515,47 +515,57 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
                   shrinkWrap: true,
                   children: [
                     for (final suggestion in suggestions)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          suggestion.emailLower,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(
-                          suggestion.origSuggesterName.isEmpty
-                              ? 'Suggested by a member'
-                              : 'Suggested by ${suggestion.origSuggesterName}',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ElevatedButton(
-                              onPressed: () {
-                                // Fill the invite email. The
-                                // suggestion stays queued until an
-                                // invite is actually created for it
-                                // or it is deleted here.
-                                setState(() {
-                                  _emailController.text =
-                                      suggestion.emailLower;
-                                  _selectedTabIndex = 0;
-                                });
-                                Navigator.pop(dialogContext);
-                              },
-                              child: const Text('Process'),
-                            ),
-                            IconButton(
-                              tooltip: 'Delete suggestion',
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
+                            Text(
+                              suggestion.emailLower,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
                               ),
-                              onPressed: () =>
-                                  _deleteSuggestion(suggestion),
+                            ),
+                            Text(
+                              suggestion.origSuggesterName.isEmpty
+                                  ? 'Suggested by a member'
+                                  : 'Suggested by ${suggestion.origSuggesterName}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Colors.grey.shade900
+                                        : Colors.grey.shade300,
+                                    foregroundColor: Colors.red,
+                                  ),
+                                  onPressed: () =>
+                                      _deleteSuggestion(suggestion),
+                                  child: const Text('Delete'),
+                                ),
+                                const SizedBox(width: 6),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    // Fill the invite email. The
+                                    // suggestion stays queued until an
+                                    // invite is actually created for it
+                                    // or it is deleted here.
+                                    setState(() {
+                                      _emailController.text =
+                                          suggestion.emailLower;
+                                      _selectedTabIndex = 0;
+                                    });
+                                    Navigator.pop(dialogContext);
+                                  },
+                                  child: const Text('Process'),
+                                ),
+                              ],
                             ),
                           ],
                         ),

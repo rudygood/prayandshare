@@ -35,6 +35,15 @@ ThemeData buildAppTheme(Brightness brightness) {
         return const IconThemeData(color: Colors.white, size: 32);
       }),
     ),
+    // All popups: screen wide, pushed to the top, 6px outside /
+    // 6px inside horizontal padding.
+    dialogTheme: const DialogThemeData(
+      alignment: Alignment.topCenter,
+      insetPadding: EdgeInsets.fromLTRB(6, 12, 6, 12),
+      titlePadding: EdgeInsets.fromLTRB(6, 12, 6, 0),
+      contentPadding: EdgeInsets.fromLTRB(6, 12, 6, 0),
+      actionsPadding: EdgeInsets.fromLTRB(6, 0, 6, 6),
+    ),
     textTheme: const TextTheme(
       bodySmall: TextStyle(color: Colors.black87),
       labelSmall: TextStyle(color: Color(0xFF616161)),

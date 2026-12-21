@@ -81,7 +81,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
           : '';
       return 'Event ${formatShortDate(local)} ${formatClock(local)} '
           '${local.timeZoneName}'
-          '${surround.isEmpty ? '' : ' · $surround'}';
+          '${surround.isEmpty ? '' : '\n$surround'}';
     }
     if (widget.simpleMode || schedule.times.isEmpty) return days;
     return '$days (${schedule.times.map((t) => t.label).join(', ')})';
