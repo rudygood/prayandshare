@@ -409,70 +409,85 @@ class _CircleInvitationsScreenState extends State<CircleInvitationsScreen> {
               for (final invite in invites)
                 Card(
                   margin: const EdgeInsets.only(bottom: 6),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
                       horizontal: 6,
                       vertical: 6,
                     ),
-                    minVerticalPadding: 6,
-                    title: Text(
-                      invite.emailLower,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Code ${invite.code} • ${_expiryLabel(invite)}',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        IconButton(
-                          tooltip: 'Email invitation',
-                          icon: const Icon(Icons.email),
-                          onPressed: () =>
-                              _emailInvite(invite.emailLower, invite.code),
+                        Text(
+                          invite.emailLower,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        IconButton(
-                      tooltip: 'Revoke invite',
-                      icon: const Icon(
-                        Icons.cancel_outlined,
-                        color: Colors.red,
-                      ),
-                      onPressed: () async {
-                        final ok = await showDialog<bool>(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text('Revoke Invite?'),
-                              content: Text(
-                                'The code for ${invite.emailLower} will '
-                                'no longer work.',
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Code ${invite.code}',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  Text(
+                                    _expiryLabel(invite),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ],
                               ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, false),
-                                  child: const Text('CANCEL'),
-                                ),
-                                ElevatedButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, true),
-                                  child: const Text('REVOKE'),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                        if (ok != true) return;
-                        try {
-                          await _repo.revokeInvite(invite.code);
-                        } catch (e) {
-                          await _showError('Could Not Revoke Invite', e);
-                        }
-                      },
+                            ),
+                            IconButton(
+                              tooltip: 'Email invitation',
+                              icon: const Icon(Icons.email),
+                              onPressed: () =>
+                                  _emailInvite(invite.emailLower, invite.code),
+                            ),
+                            IconButton(
+                              tooltip: 'Revoke invite',
+                              icon: const Icon(
+                                Icons.cancel_outlined,
+                                color: Colors.red,
+                              ),
+                              onPressed: () async {
+                                final ok = await showDialog<bool>(
+                                  context: context,
+                                  builder: (context) {
+                                    return AlertDialog(
+                                      title: const Text('Revoke Invite?'),
+                                      content: Text(
+                                        'The code for ${invite.emailLower} will '
+                                        'no longer work.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, false),
+                                          child: const Text('CANCEL'),
+                                        ),
+                                        ElevatedButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, true),
+                                          child: const Text('REVOKE'),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                                if (ok != true) return;
+                                try {
+                                  await _repo.revokeInvite(invite.code);
+                                } catch (e) {
+                                  await _showError(
+                                      'Could Not Revoke Invite', e);
+                                }
+                              },
+                            ),
+                          ],
                         ),
                       ],
                     ),
